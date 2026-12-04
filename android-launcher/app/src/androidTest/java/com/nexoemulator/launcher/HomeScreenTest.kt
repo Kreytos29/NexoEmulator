@@ -2,7 +2,13 @@ package com.nexoemulator.launcher
 
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
@@ -33,6 +39,18 @@ class HomeScreenTest {
         installDummy()
         rule.waitUntilAtLeastOneExists(hasText(dummyLabel), 5_000)
         shell("pm uninstall $dummyPackage")
+        rule.waitUntilDoesNotExist(hasText(dummyLabel), 5_000)
+    }
+
+    @Test fun hidingAnAppInSettingsRemovesItFromHome() {
+        shell("pm uninstall $dummyPackage")
+        installDummy()
+        rule.waitUntilAtLeastOneExists(hasText(dummyLabel), 5_000)
+        rule.onNodeWithText("Ajustes").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("mostrar:$dummyPackage"))
+        rule.onNodeWithTag("mostrar:$dummyPackage").performClick()
+        rule.onNodeWithText("← Volver").performClick()
+        rule.waitUntilAtLeastOneExists(hasText("Aplicaciones"), 5_000)
         rule.waitUntilDoesNotExist(hasText(dummyLabel), 5_000)
     }
 

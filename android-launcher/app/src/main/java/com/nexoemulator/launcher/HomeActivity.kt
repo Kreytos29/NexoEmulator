@@ -9,56 +9,88 @@ import android.os.Process
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.compose.ui.platform.ComposeView
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nexoemulator.launcher.apps.AppEntry
+import com.nexoemulator.launcher.apps.AppFilter
 import com.nexoemulator.launcher.apps.AppsViewModel
+import com.nexoemulator.launcher.apps.HomePrefsStore
 import com.nexoemulator.launcher.ui.AppIcons
 import com.nexoemulator.launcher.ui.HomeScreen
 import com.nexoemulator.launcher.ui.KeyGuardLayout
 import com.nexoemulator.launcher.ui.NexoTheme
+import com.nexoemulator.launcher.ui.SettingsScreen
 import com.nexoemulator.launcher.ui.ThemeChoice
 
 /** Pantalla de inicio (HOME) de Waydroid. */
 class HomeActivity : ComponentActivity() {
     private val viewModel: AppsViewModel by viewModels()
     private val prefs by lazy { getSharedPreferences("nexo", MODE_PRIVATE) }
+    private val homePrefs by lazy { HomePrefsStore(this) }
+    private var showSettings by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // En la pantalla de inicio, Atrás no hace nada (no se cierra el launcher).
+        // Atrás cierra Ajustes; en la pantalla de inicio no hace nada (no se cierra el launcher).
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = Unit
+            override fun handleOnBackPressed() {
+                showSettings = false
+            }
         })
         val iconSizePx = (72 * resources.displayMetrics.density).toInt()
         val root = KeyGuardLayout(this)
         root.addView(ComposeView(this).apply { setContent {
             val apps by viewModel.apps.collectAsStateWithLifecycle()
+            val home by homePrefs.state.collectAsStateWithLifecycle()
             val icons = remember { AppIcons(packageManager, iconSizePx) }
             var theme by remember { mutableStateOf(ThemeChoice.fromKey(prefs.getString(KEY_THEME, null))) }
+            val changeTheme = { choice: ThemeChoice ->
+                theme = choice
+                prefs.edit().putString(KEY_THEME, choice.key).apply()
+            }
             NexoTheme(theme) {
-                HomeScreen(
-                    apps = apps,
-                    icon = { icons.get(it.packageName) },
-                    onLaunch = ::launch,
-                    onAppInfo = ::openAppInfo,
-                    onUninstall = ::uninstall,
-                    onOpenSettings = { startActivity(Intent(Settings.ACTION_SETTINGS)) },
-                    theme = theme,
-                    onThemeChange = { choice ->
-                        theme = choice
-                        prefs.edit().putString(KEY_THEME, choice.key).apply()
-                    },
-                )
+                if (showSettings) {
+                    SettingsScreen(
+                        apps = AppFilter.all(apps, home),
+                        hidden = home.hidden,
+                        icon = { icons.get(it.packageName) },
+                        theme = theme,
+                        onThemeChange = changeTheme,
+                        onVisibleChange = { app, visible -> homePrefs.setVisible(app.packageName, visible) },
+                        onGameChange = { app, game ->
+                            val original = apps.firstOrNull { it.packageName == app.packageName }?.isGame ?: false
+                            homePrefs.setGame(app, original, game)
+                        },
+                        onAndroidSettings = { startActivity(Intent(Settings.ACTION_SETTINGS)) },
+                        onClose = { showSettings = false },
+                    )
+                } else {
+                    HomeScreen(
+                        apps = AppFilter.visible(apps, home),
+                        icon = { icons.get(it.packageName) },
+                        onLaunch = ::launch,
+                        onAppInfo = ::openAppInfo,
+                        onUninstall = ::uninstall,
+                        onOpenSettings = { showSettings = true },
+                        theme = theme,
+                        onThemeChange = changeTheme,
+                    )
+                }
             }
         } })
         setContentView(root)
         root.requestFocus()
+    }
+
+    /** Al volver al inicio con la tecla Inicio, se cierra Ajustes. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        showSettings = false
     }
 
     private fun launch(app: AppEntry) {
@@ -69,11 +101,11 @@ class HomeActivity : ComponentActivity() {
     private fun openAppInfo(app: AppEntry) =
         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null)))
 
-    companion object {
-        private const val KEY_THEME = "theme"
-    }
-
     @Suppress("DEPRECATION")
     private fun uninstall(app: AppEntry) =
         startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)))
+
+    companion object {
+        private const val KEY_THEME = "theme"
+    }
 }
