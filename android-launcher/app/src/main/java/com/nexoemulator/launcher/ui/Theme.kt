@@ -2,29 +2,31 @@ package com.nexoemulator.launcher.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** Tema oscuro base. El estilo definitivo lo decide Andrew (Task 5). */
-object NexoColors {
-    val Background = Color(0xFF0E1116)
-    val Surface = Color(0xFF1A1F29)
-    val SurfaceHigh = Color(0xFF242B38)
-    val Accent = Color(0xFF7C5CFF)
-    val Text = Color(0xFFE8EAF0)
-    val TextDim = Color(0xFF9AA3B5)
-}
+/** El tema elegido, disponible para toda la pantalla. */
+val LocalPalette = staticCompositionLocalOf { ThemeChoice.DEFAULT.palette }
+
+fun Long.toColor(): Color = Color(this.toInt())
 
 @Composable
-fun NexoTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = NexoColors.Accent,
-            background = NexoColors.Background,
-            surface = NexoColors.Surface,
-            onBackground = NexoColors.Text,
-            onSurface = NexoColors.Text,
-        ),
-        content = content,
+fun NexoTheme(theme: ThemeChoice, content: @Composable () -> Unit) {
+    val p = theme.palette
+    val base = if (p.isLight) lightColorScheme() else darkColorScheme()
+    val scheme = base.copy(
+        primary = p.accent.toColor(),
+        onPrimary = p.onAccent.toColor(),
+        background = p.background.toColor(),
+        surface = p.surfaceHigh.toColor(),
+        surfaceContainer = p.surfaceHigh.toColor(),
+        onBackground = p.text.toColor(),
+        onSurface = p.text.toColor(),
     )
+    CompositionLocalProvider(LocalPalette provides p) {
+        MaterialTheme(colorScheme = scheme, content = content)
+    }
 }

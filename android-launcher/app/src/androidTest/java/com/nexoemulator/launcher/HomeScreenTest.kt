@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -33,6 +34,21 @@ class HomeScreenTest {
         rule.waitUntilAtLeastOneExists(hasText(dummyLabel), 5_000)
         shell("pm uninstall $dummyPackage")
         rule.waitUntilDoesNotExist(hasText(dummyLabel), 5_000)
+    }
+
+    /**
+     * En Waydroid, F11 intenta pasar la ventana a «ventana libre»; siendo la pantalla de inicio
+     * (tipo HOME) no puede y el launcher se cerraba. Se prueba sobre el home real, abierto con la
+     * tecla Inicio: si se cierra, muere este mismo proceso y la prueba falla.
+     */
+    @Test fun f11DoesNotCrashHome() {
+        val pid = android.os.Process.myPid()
+        shell("cmd package set-home-activity com.nexoemulator.launcher/.HomeActivity")
+        shell("input keyevent KEYCODE_HOME")
+        Thread.sleep(1_500)
+        shell("input keyevent KEYCODE_F11")
+        Thread.sleep(2_000)
+        assertEquals(pid.toString(), shell("pidof com.nexoemulator.launcher").trim())
     }
 
     /** Instala el APK de prueba (assets) pasándoselo a `pm install` por la entrada estándar. */

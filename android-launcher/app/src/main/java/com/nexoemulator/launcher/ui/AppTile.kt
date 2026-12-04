@@ -44,13 +44,14 @@ fun AppTile(
     onUninstall: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val palette = LocalPalette.current
     Box {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
-                .background(if (large) NexoColors.SurfaceHigh else NexoColors.Surface)
+                .background((if (large) palette.surfaceHigh else palette.surface).toColor())
                 .combinedClickable(onClick = onLaunch, onLongClick = { menuOpen = true })
                 .padding(vertical = if (large) 18.dp else 12.dp, horizontal = 8.dp),
         ) {
@@ -62,7 +63,7 @@ fun AppTile(
             Spacer(Modifier.height(10.dp))
             Text(
                 app.label,
-                color = NexoColors.Text,
+                color = palette.text.toColor(),
                 fontSize = if (large) 15.sp else 13.sp,
                 fontWeight = if (large) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
