@@ -7,3 +7,5 @@ local.properties
 .idea/
 .kotlin/
 captures/
+__pycache__/
+.pytest_cache/

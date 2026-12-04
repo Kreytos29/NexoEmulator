@@ -1,0 +1,12 @@
+[Unit]
+Description=NexoEmulator: presencia de Discord con el juego abierto en Waydroid
+After=graphical-session.target
+
+[Service]
+WorkingDirectory=%h/Documentos/NexoEmulator/pc
+ExecStart=/usr/bin/python3 -u -m nexoemulator.discord_presence
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
