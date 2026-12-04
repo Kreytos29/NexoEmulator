@@ -72,6 +72,12 @@ def wanted_map(package: str | None, apps: dict[str, tuple[str, bool]], directori
     return name, True
 
 
+def mapper_command(name: str, serial: str) -> list[str]:
+    """El mapeador de NexoHub para Waydroid: el clic izquierdo va como toque del propio mapeo
+    (si fuera por Waydroid, Android cancelaría el joystick al hacer clic)."""
+    return [sys.executable, "-m", "keymap", "--map", name, "--serial", serial, "--click-touch"]
+
+
 class MapperProcess:
     """El proceso ``python3 -m keymap`` de NexoHub para un mapa."""
 
@@ -87,10 +93,7 @@ class MapperProcess:
             return
         self.stop()
         if name:
-            self.process = subprocess.Popen(
-                [sys.executable, "-m", "keymap", "--map", name, "--serial", self.serial],
-                cwd=NEXOHUB_DIR, stdin=subprocess.DEVNULL,
-            )
+            self.process = subprocess.Popen(mapper_command(name, self.serial), cwd=NEXOHUB_DIR, stdin=subprocess.DEVNULL)
             self.name = name
             print(f"Mapeador: mapa «{name}» encendido", flush=True)
 

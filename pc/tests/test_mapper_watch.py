@@ -71,3 +71,11 @@ def test_only_one_watcher_at_a_time(tmp_path):
     assert single_instance(lock) is None  # el segundo no arranca
     first.close()
     assert single_instance(lock) is not None
+
+
+from nexoemulator.mapper_watch import mapper_command
+
+
+def test_mapper_is_launched_with_click_as_touch_for_waydroid():
+    command = mapper_command("dbl", "192.168.240.112:5555")
+    assert command[1:] == ["-m", "keymap", "--map", "dbl", "--serial", "192.168.240.112:5555", "--click-touch"]
