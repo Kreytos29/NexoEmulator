@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "nexoemulator-launcher"
-include(":app")
+include(":app", ":dummy")

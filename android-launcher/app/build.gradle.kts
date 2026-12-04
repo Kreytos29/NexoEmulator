@@ -42,3 +42,14 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
+
+// El APK de :dummy viaja dentro de las pruebas instrumentadas (assets) para instalarlo desde la prueba.
+val dummyAssetsDir = layout.buildDirectory.dir("generated/dummyAssets")
+val copyDummyApk by tasks.registering(Copy::class) {
+    dependsOn(":dummy:assembleDebug")
+    from(project(":dummy").layout.buildDirectory.file("outputs/apk/debug/dummy-debug.apk"))
+    into(dummyAssetsDir)
+    rename { "dummy.apk" }
+}
+android.sourceSets.getByName("androidTest").assets.srcDir(dummyAssetsDir)
+tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach { dependsOn(copyDummyApk) }
