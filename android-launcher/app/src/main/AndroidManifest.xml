@@ -27,5 +27,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Lista de apps e íconos para la app del PC (solo adb shell: permiso DUMP). -->
+        <provider
+            android:name=".provider.AppsProvider"
+            android:authorities="com.nexoemulator.launcher.apps"
+            android:exported="true"
+            android:readPermission="android.permission.DUMP" />
     </application>
 </manifest>

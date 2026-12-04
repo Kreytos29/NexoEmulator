@@ -1,5 +1,7 @@
 # Común a los scripts de tools/: elige Waydroid por ADB y falla con un mensaje claro.
 export ANDROID_SERIAL="${ANDROID_SERIAL:-192.168.240.112:5555}"
+# Gradle 8.11 con Java 17 (con el Java del sistema, 27, avisa de métodos restringidos).
+export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LAUNCHER_COMPONENT="com.nexoemulator.launcher/.HomeActivity"
 LAUNCHER3_COMPONENT="com.android.launcher3/.uioverrides.QuickstepLauncher"
