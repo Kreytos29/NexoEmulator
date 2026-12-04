@@ -34,6 +34,6 @@
             android:name=".provider.AppsProvider"
             android:authorities="com.nexoemulator.launcher.apps"
             android:exported="true"
-            android:readPermission="android.permission.DUMP" />
+            android:permission="android.permission.DUMP" />
     </application>
 </manifest>

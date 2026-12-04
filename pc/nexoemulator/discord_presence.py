@@ -123,33 +123,69 @@ class DiscordIPC:
 
 
 # ----------------------------------------------------------------------- bucle
-def _adb(serial: str, *args: str) -> str:
-    result = subprocess.run(["adb", "-s", serial, "shell", *args], capture_output=True, text=True,
-                            timeout=10, stdin=subprocess.DEVNULL)
-    return result.stdout
+RESEND_SECONDS = 60  # se reenvía la presencia por si Discord se reinició
+UNKNOWN_RETRY_SECONDS = 60  # una app que no está en la lista no se vuelve a consultar antes de esto
+
+
+def make_adb(serial: str):
+    """``adb("connect")`` reconecta; ``adb("shell", ...)`` ejecuta en Android y devuelve la salida."""
+    def adb(*args: str) -> str:
+        command = ["adb", "connect", serial] if args[0] == "connect" else ["adb", "-s", serial, *args]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL)
+        return result.stdout
+    return adb
+
+
+class PresenceTracker:
+    """Un paso cada ``POLL_SECONDS``: mira qué hay al frente en Waydroid y actualiza Discord."""
+
+    def __init__(self, adb, discord, clock=time.time):
+        self.adb, self.discord, self.clock = adb, discord, clock
+        self.apps: dict[str, tuple[str, bool]] = {}
+        self.unknown_until: dict[str, float] = {}
+        self.current: str | None = None  # juego mostrado en Discord
+        self.started_at = 0
+        self.sent_at: float | None = None  # None = falta enviar (o falló)
+
+    def tick(self) -> None:
+        package = self._foreground()
+        if package and package not in self.apps and self.clock() >= self.unknown_until.get(package, 0):
+            self._refresh_apps()
+            if package not in self.apps:
+                self.unknown_until[package] = self.clock() + UNKNOWN_RETRY_SECONDS
+        game = package if build_activity(package, self.apps, 0) else None
+        if game != self.current:
+            self.current, self.started_at, self.sent_at = game, int(self.clock()), None
+        stale = self.sent_at is None or self.clock() - self.sent_at >= RESEND_SECONDS
+        if stale and (self.current or self.sent_at is None):
+            try:
+                self.discord.set_activity(build_activity(self.current, self.apps, self.started_at))
+                self.sent_at = self.clock()
+                print(f"Discord: {self.apps[self.current][0] if self.current else 'sin juego'}", flush=True)
+            except OSError as exc:
+                self.sent_at = None
+                print(f"Discord: {exc}; reintento en {POLL_SECONDS} s", file=sys.stderr, flush=True)
+
+    def _foreground(self) -> str | None:
+        try:
+            package = foreground_package(self.adb("shell", "dumpsys", "activity", "activities"))
+            if package is None:
+                self.adb("connect")  # Waydroid reiniciado: el dispositivo TCP queda desconectado
+            return package
+        except (OSError, subprocess.SubprocessError):
+            return None
+
+    def _refresh_apps(self) -> None:
+        try:
+            self.apps = parse_app_list(self.adb("shell", "content", "query", "--uri", APPS_URI)) or self.apps
+        except (OSError, subprocess.SubprocessError):
+            pass
 
 
 def run(serial: str) -> None:
-    discord = DiscordIPC(DISCORD_APP_ID)
-    current: str | None = None  # paquete del juego que se está mostrando
-    started_at = 0
-    apps: dict[str, tuple[str, bool]] = {}
+    tracker = PresenceTracker(make_adb(serial), DiscordIPC(DISCORD_APP_ID))
     while True:
-        try:
-            package = foreground_package(_adb(serial, "dumpsys", "activity", "activities"))
-        except (OSError, subprocess.TimeoutExpired):
-            package = None  # Waydroid cerrado
-        if package and package not in apps:
-            apps = parse_app_list(_adb(serial, "content", "query", "--uri", APPS_URI))
-        activity_package = package if build_activity(package, apps, 0) else None
-        if activity_package != current:
-            started_at = int(time.time())
-            try:
-                discord.set_activity(build_activity(activity_package, apps, started_at))
-                current = activity_package
-                print(f"Discord: {apps[current][0] if current else 'sin juego'}", flush=True)
-            except OSError as exc:
-                print(f"Discord: {exc}; reintento en {POLL_SECONDS} s", file=sys.stderr, flush=True)
+        tracker.tick()
         time.sleep(POLL_SECONDS)
 
 

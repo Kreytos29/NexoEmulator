@@ -25,7 +25,7 @@ file "$icon" | grep -q 'PNG image data, 192 x 192' && ok "ícono PNG 192x192" ||
 
 aapt2=$(ls -d "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/aapt2 | sort -V | tail -1)
 "$aapt2" dump xmltree "$ROOT/android-launcher/app/build/outputs/apk/debug/app-debug.apk" --file AndroidManifest.xml \
-    | grep -A6 'AppsProvider' | grep -q 'readPermission.*android.permission.DUMP' \
+    | grep -A6 'AppsProvider' | grep -qE '(^|[^a-zA-Z])permission.*android.permission.DUMP' \
     && ok "proveedor protegido con android.permission.DUMP" || bad "el proveedor no exige android.permission.DUMP"
 
 exit "$fails"

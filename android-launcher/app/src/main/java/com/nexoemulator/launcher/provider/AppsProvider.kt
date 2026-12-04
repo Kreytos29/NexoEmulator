@@ -8,6 +8,10 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.nexoemulator.launcher.apps.AppCatalog
+import com.nexoemulator.launcher.apps.AppEntry
+import com.nexoemulator.launcher.apps.AppFilter
+import com.nexoemulator.launcher.apps.HomePrefs
+import com.nexoemulator.launcher.apps.HomePrefsStore
 import com.nexoemulator.launcher.ui.AppIcons
 import java.io.FileNotFoundException
 import kotlin.concurrent.thread
@@ -28,13 +32,13 @@ class AppsProvider : ContentProvider() {
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
         if (uri.path != "/apps") throw IllegalArgumentException("URI desconocida: $uri")
         val cursor = MatrixCursor(COLUMNS)
-        AppCatalog(context!!).load().forEach { app ->
-            cursor.addRow(arrayOf(app.packageName, app.activityName, app.label, if (app.isGame) 1 else 0))
-        }
+        val prefs = HomePrefsStore(context!!).state.value
+        rows(AppCatalog(context!!).load(), prefs).forEach(cursor::addRow)
         return cursor
     }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        if (!IconExport.allowsMode(mode)) throw FileNotFoundException("Solo lectura: $uri")
         val packageName = IconExport.pathPackage(uri.path ?: "") ?: throw FileNotFoundException("Ruta inválida: $uri")
         val (read, write) = ParcelFileDescriptor.createPipe()
         thread(name = "nexo-icon-$packageName") {
@@ -52,5 +56,9 @@ class AppsProvider : ContentProvider() {
 
     companion object {
         val COLUMNS = arrayOf("package", "activity", "label", "is_game")
+
+        /** Filas de la lista, con las marcas de «Juego» del usuario (las apps ocultas también salen). */
+        fun rows(apps: List<AppEntry>, prefs: HomePrefs): List<Array<Any>> =
+            AppFilter.all(apps, prefs).map { arrayOf(it.packageName, it.activityName, it.label, if (it.isGame) 1 else 0) }
     }
 }
