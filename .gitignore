@@ -1,1 +1,9 @@
 .superpowers/
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+captures/
