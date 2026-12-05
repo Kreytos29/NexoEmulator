@@ -48,3 +48,31 @@ def test_volume_and_install_reuse_the_existing_commands():
 def test_screenshot_file_name(tmp_path):
     path = screenshot_path(tmp_path, datetime(2026, 12, 5, 13, 4, 9))
     assert path == tmp_path / "NexoEmulator_2026-12-05_13-04-09.png"
+
+
+from nexoemulator.sidebar_logic import panel_geometry
+
+MON = {"x": 0, "y": 0, "width": 1920, "height": 1080, "reserved": [60, 10, 10, 10]}  # Caelestia: barra izquierda 60
+
+
+def win(x, y, w, h):
+    return {"at": [x, y], "size": [w, h]}
+
+
+def test_panel_sticks_to_the_right_side_of_the_window():
+    assert panel_geometry(win(200, 100, 1200, 700), MON, 58) == (1400, 100, 700, "right")
+
+
+def test_panel_goes_left_when_the_window_touches_the_right_edge():
+    # 1860 + 58 > 1910 (borde menos lo reservado): a la izquierda de la ventana
+    assert panel_geometry(win(700, 100, 1160, 700), MON, 58) == (642, 100, 700, "left")
+
+
+def test_panel_never_covers_the_caelestia_bar():
+    # sin sitio a ningún lado: dentro de la ventana, en su borde derecho
+    assert panel_geometry(win(70, 10, 1840, 1060), MON, 58) == (1852, 10, 1060, "inside")
+
+
+def test_panel_follows_the_monitor_offset():
+    mon2 = dict(MON, x=1920)
+    assert panel_geometry(win(2120, 100, 1200, 700), mon2, 58)[0] == 3320

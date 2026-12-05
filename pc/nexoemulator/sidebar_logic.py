@@ -56,3 +56,19 @@ def action_command(action: str, serial: str) -> list[str] | None:
 
 def screenshot_path(folder: Path, now: datetime) -> Path:
     return folder / f"NexoEmulator_{now:%Y-%m-%d_%H-%M-%S}.png"
+
+
+def panel_geometry(window: dict, monitor: dict, width: int) -> tuple[int, int, int, str]:
+    """(x, y, alto, lado) de la barra pegada a la ventana del emulador, en coordenadas globales.
+
+    A la derecha de la ventana si cabe dentro del área útil del monitor (sin pisar lo reservado
+    por Caelestia); si no, a la izquierda; si tampoco, dentro de la ventana en su borde derecho."""
+    (wx, wy), (ww, wh) = window["at"], window["size"]
+    left_res, _top, right_res, _bottom = (monitor.get("reserved") or [0, 0, 0, 0])[:4]
+    left_limit = monitor["x"] + left_res
+    right_limit = monitor["x"] + monitor["width"] - right_res
+    if wx + ww + width <= right_limit:
+        return (wx + ww, wy, wh, "right")
+    if wx - width >= left_limit:
+        return (wx - width, wy, wh, "left")
+    return (wx + ww - width, wy, wh, "inside")
