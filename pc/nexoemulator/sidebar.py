@@ -1,10 +1,12 @@
 """
 Barra lateral de NexoEmulator (como la de BlueStacks), pegada a la ventana del emulador.
 
-Va junto al borde derecho de la ventana de Waydroid (o al izquierdo si no hay sitio, sin pisar
-la barra de Caelestia) y la sigue al moverla o redimensionarla. Se muestra solo con el emulador
-en ventana y en el escritorio que se está viendo; en pantalla completa desaparece. No toma el
-teclado (el juego no pierde el foco).
+Es una VENTANA normal (flotante, sin bordes; clase ``nexoemulator-sidebar``), no una capa del
+escritorio: así queda en el orden normal de las ventanas y las notificaciones, el vídeo flotante
+y las demás ventanas pueden ir por encima. Se coloca junto al borde derecho de la ventana de
+Waydroid (o al izquierdo si no hay sitio, sin pisar la barra de Caelestia), la sigue al moverla
+o redimensionarla y sube con ella cuando el emulador pasa al frente. Se oculta en pantalla
+completa y sin emulador. Las reglas de Hyprland (sin borde, sin foco) están en hypr-user.lua.
 
 Uso:  python3 -m nexoemulator.sidebar [--serial 192.168.240.112:5555]
 """
@@ -25,19 +27,19 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 from nexoemulator.mapper_watch import single_instance  # noqa: E402
 from nexoemulator.sidebar_logic import (  # noqa: E402
     action_command, emulator_window, panel_geometry, screenshot_path, sidebar_target,
 )
 
+APP_ID = "nexoemulator-sidebar"  # clase de la ventana en Hyprland (ver reglas en hypr-user.lua)
 WIDTH = 58
 SHOTS_DIR = Path(os.environ.get("XDG_PICTURES_DIR", Path.home() / "Imágenes")) / "NexoEmulator"
 FOLLOW_MS = 80  # con la barra visible, cada cuánto se mira si la ventana se movió o cambió de tamaño
 REFRESH_EVENTS = (b"workspace", b"focusedmon", b"fullscreen", b"openwindow", b"closewindow",
-                  b"movewindow", b"activewindow", b"monitoradded", b"monitorremoved")
+                  b"movewindow", b"activewindow", b"monitoradded", b"monitorremoved", b"changefloatingmode")
 
 # (acción, ícono, texto de respaldo, ayuda)
 BUTTONS = [
@@ -59,11 +61,7 @@ BUTTONS = [
 ]
 
 CSS = b"""
-window.nexo-sidebar { background: transparent; }
-.nexo-sidebar .panel { background: linear-gradient(180deg, #0A0A0B, #1C0B0D); border: 1px solid rgba(229,57,53,0.30); }
-.nexo-sidebar .panel.right { border-radius: 0 14px 14px 0; border-left: none; }
-.nexo-sidebar .panel.left { border-radius: 14px 0 0 14px; border-right: none; }
-.nexo-sidebar .panel.inside { border-radius: 0; }
+window.nexo-sidebar { background: linear-gradient(180deg, #0A0A0B, #1C0B0D); }
 .nexo-sidebar button { background: transparent; border: none; box-shadow: none; border-radius: 12px;
                        color: #F6EDEE; padding: 8px; margin: 2px 6px; min-width: 0; min-height: 0; }
 .nexo-sidebar button:hover { background: rgba(229,57,53,0.22); }
@@ -74,47 +72,54 @@ window.nexo-sidebar { background: transparent; }
 """
 
 
-def hypr(*args: str):
-    """``hyprctl -j <args>`` por el socket de Hyprland (sin lanzar procesos: se llama seguido)."""
-    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), "hypr",
+# --------------------------------------------------------------- Hyprland
+def _socket_path() -> str:
+    return os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), "hypr",
                         os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""), ".socket.sock")
+
+
+def _ipc(command: str) -> bytes | None:
+    """Una orden por el socket de Hyprland (sin lanzar procesos: se llama seguido)."""
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
             sock.settimeout(1)
-            sock.connect(path)
-            sock.sendall(("j/" + " ".join(args)).encode())
+            sock.connect(_socket_path())
+            sock.sendall(command.encode())
             data = b""
             while chunk := sock.recv(65536):
                 data += chunk
+        return data
+    except OSError:
+        return None
+
+
+def hypr(*args: str):
+    data = _ipc("j/" + " ".join(args))
+    try:
         return json.loads(data) if data else None
-    except (OSError, ValueError):
+    except ValueError:
         return None
 
 
 def dispatch(lua: str) -> None:
-    subprocess.run(["hyprctl", "dispatch", lua], capture_output=True, timeout=2)
+    _ipc("dispatch " + lua)
 
 
+def own_window(clients: list[dict]) -> dict | None:
+    return next((c for c in clients if c.get("class") == APP_ID), None)
+
+
+# ----------------------------------------------------------------- barra
 class Sidebar:
     def __init__(self, serial: str):
         self.serial = serial
-        self.monitor_name: str | None = None
-        self.placed: tuple | None = None  # (x, y, alto, lado) aplicado
-        self.window = Gtk.Window()
+        self.placed: tuple | None = None  # (x, y, alto) aplicado
+        self.window = Gtk.Window(title="NexoEmulator — barra")
         self.window.get_style_context().add_class("nexo-sidebar")
-        self.window.set_app_paintable(True)
-        visual = self.window.get_screen().get_rgba_visual()
-        if visual is not None:
-            self.window.set_visual(visual)  # esquinas redondeadas sobre fondo transparente
-        self.window.set_size_request(WIDTH, -1)
-        GtkLayerShell.init_for_window(self.window)
-        GtkLayerShell.set_namespace(self.window, "nexoemulator-sidebar")
-        GtkLayerShell.set_layer(self.window, GtkLayerShell.Layer.TOP)
-        # Se ubica con márgenes desde la esquina superior izquierda del monitor, junto a la ventana.
-        for edge in (GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.TOP):
-            GtkLayerShell.set_anchor(self.window, edge, True)
-        GtkLayerShell.set_exclusive_zone(self.window, -1)  # no reserva espacio ni se corre por otras barras
-        GtkLayerShell.set_keyboard_mode(self.window, GtkLayerShell.KeyboardMode.NONE)
+        self.window.set_decorated(False)
+        self.window.set_skip_taskbar_hint(True)
+        self.window.set_accept_focus(False)
+        self.window.set_default_size(WIDTH, 600)
         provider = Gtk.CssProvider()
         provider.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
@@ -123,8 +128,6 @@ class Sidebar:
 
     def _build(self) -> Gtk.Box:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.get_style_context().add_class("panel")
-        self.panel = box
         logo = Gtk.Label(label="N")
         logo.get_style_context().add_class("logo")
         logo.set_tooltip_text("NexoEmulator")
@@ -178,34 +181,34 @@ class Sidebar:
         subprocess.Popen(["notify-send", "-a", "NexoEmulator", "-i", "nexoemulator",
                           "Captura guardada" if ok else "No se pudo hacer la captura", str(path) if ok else ""])
 
-    # --------------------------------------------------- mostrar / ocultar
-    def refresh(self) -> bool:
+    # --------------------------------------------- mostrar / colocar / subir
+    def refresh(self, raise_with_emulator: bool = False) -> bool:
         clients, monitors = hypr("clients") or [], hypr("monitors") or []
         target = sidebar_target(clients, monitors)
-        window = emulator_window(clients)
+        emulator = emulator_window(clients)
         monitor = next((m for m in monitors if m.get("name") == target), None)
-        if target is None or window is None or monitor is None:
+        if target is None or emulator is None or monitor is None:
             if self.window.get_visible():
                 self.window.hide()
                 self.placed = None
             return False
-        if target != self.monitor_name:
-            self.monitor_name = target
-            self._move_to_monitor(target)
-        placed = panel_geometry(window, monitor, WIDTH)
-        if placed != self.placed:
-            x, y, height, side = placed
-            GtkLayerShell.set_margin(self.window, GtkLayerShell.Edge.LEFT, x - monitor["x"])
-            GtkLayerShell.set_margin(self.window, GtkLayerShell.Edge.TOP, y - monitor["y"])
-            self.window.set_size_request(WIDTH, height)
-            self.window.resize(WIDTH, height)
-            context = self.panel.get_style_context()
-            for name in ("right", "left", "inside"):
-                context.remove_class(name)
-            context.add_class(side)
-            self.placed = placed
         if not self.window.get_visible():
             self.window.show_all()
+            return False  # la ventana aparece en el próximo paso; ahí se coloca
+        me = own_window(clients)
+        if me is None:
+            return False
+        address = me["address"]
+        if (me.get("workspace") or {}).get("id") != (emulator.get("workspace") or {}).get("id"):
+            dispatch(f'hl.dsp.window.move({{ window = "address:{address}", '
+                     f'workspace = "{emulator["workspace"]["id"]}", follow = false }})')
+        x, y, height, _side = panel_geometry(emulator, monitor, WIDTH)
+        if (x, y, height) != (me["at"][0], me["at"][1], me["size"][1]) or self.placed != (x, y, height):
+            dispatch(f'hl.dsp.window.resize({{ x = {WIDTH}, y = {height}, window = "address:{address}" }})')
+            dispatch(f'hl.dsp.window.move({{ x = {x}, y = {y}, relative = false, window = "address:{address}" }})')
+            self.placed = (x, y, height)
+        if raise_with_emulator:
+            dispatch(f'hl.dsp.window.alter_zorder({{ mode = "top", window = "address:{address}" }})')
         return False
 
     def follow(self) -> bool:
@@ -214,18 +217,9 @@ class Sidebar:
             self.refresh()
         return True
 
-    def _move_to_monitor(self, name: str) -> None:
-        monitors = hypr("monitors") or []
-        display = Gdk.Display.get_default()
-        for index, monitor in enumerate(sorted(monitors, key=lambda m: m.get("id", 0))):
-            if monitor.get("name") == name and index < display.get_n_monitors():
-                GtkLayerShell.set_monitor(self.window, display.get_monitor(index))
-                return
-
     def watch_hyprland(self) -> None:
-        """Escucha los eventos de Hyprland (socket2) y recalcula si hay que mostrarse."""
-        runtime = os.environ.get("XDG_RUNTIME_DIR", "")
-        path = os.path.join(runtime, "hypr", os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""), ".socket2.sock")
+        """Escucha los eventos de Hyprland (socket2): recolocar y subir junto con el emulador."""
+        path = _socket_path().replace(".socket.sock", ".socket2.sock")
         while True:
             try:
                 with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
@@ -237,8 +231,10 @@ class Sidebar:
                             break
                         buffer += chunk
                         *lines, buffer = buffer.split(b"\n")
-                        if any(line.startswith(REFRESH_EVENTS) for line in lines):
-                            GLib.idle_add(self.refresh)
+                        # El emulador pasó al frente: la barra sube con él.
+                        raised = any(line.lower().startswith(b"activewindow>>waydroid") for line in lines)
+                        if raised or any(line.startswith(REFRESH_EVENTS) for line in lines):
+                            GLib.idle_add(self.refresh, raised)
             except OSError:
                 pass
             threading.Event().wait(2)
@@ -251,7 +247,8 @@ def main(argv: list[str] | None = None) -> int:
     lock = single_instance(Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "nexoemulator-sidebar.lock")
     if lock is None:
         print("Barra lateral: ya hay una abierta.", flush=True)
-        return 0  # dos barras reservarían el doble de espacio
+        return 0  # dos barras se pelearían por el mismo lugar
+    GLib.set_prgname(APP_ID)  # en Wayland es la clase de la ventana (las reglas de Hyprland la usan)
     signal.signal(signal.SIGTERM, lambda *_: GLib.idle_add(Gtk.main_quit))
     signal.signal(signal.SIGINT, lambda *_: GLib.idle_add(Gtk.main_quit))
     sidebar = Sidebar(args.serial)
