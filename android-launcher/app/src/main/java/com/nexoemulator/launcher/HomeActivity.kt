@@ -103,7 +103,7 @@ class HomeActivity : ComponentActivity() {
         if (!ThemeWallpaper.needsUpdate(prefs.getString(KEY_WALLPAPER, null), theme)) return
         thread(name = "nexo-wallpaper") {
             runCatching { ThemeWallpaper.apply(applicationContext, theme) }
-                .onSuccess { prefs.edit().putString(KEY_WALLPAPER, theme.key).apply() }
+                .onSuccess { prefs.edit().putString(KEY_WALLPAPER, ThemeWallpaper.stamp(theme)).apply() }
         }
     }
 

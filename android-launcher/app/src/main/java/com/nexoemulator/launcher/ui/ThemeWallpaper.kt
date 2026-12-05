@@ -16,13 +16,19 @@ import android.graphics.Shader
 object ThemeWallpaper {
     fun colors(theme: ThemeChoice): Pair<Long, Long> = theme.palette.background to theme.palette.backgroundEnd
 
-    fun needsUpdate(applied: String?, current: ThemeChoice): Boolean = applied != current.key
+    /** Marca guardada al aplicar: tema + versión (la 1 cubría solo el ancho de la ventana de entonces). */
+    fun stamp(theme: ThemeChoice): String = "${theme.key}@2"
+
+    fun needsUpdate(applied: String?, current: ThemeChoice): Boolean = applied != stamp(current)
+
+    /** Lado del fondo (cuadrado): cubre la ventana de Waydroid aunque luego se agrande o gire. */
+    fun sidePx(width: Int, height: Int): Int = maxOf(width, height, 2560)
 
     /** Pone el fondo (sistema y bloqueo). Llamar fuera del hilo principal. */
     fun apply(context: Context, theme: ThemeChoice) {
         val metrics = context.resources.displayMetrics
-        val width = maxOf(metrics.widthPixels, 1)
-        val height = maxOf(metrics.heightPixels, 1)
+        val width = sidePx(metrics.widthPixels, metrics.heightPixels)
+        val height = width
         val (top, bottom) = colors(theme)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val paint = Paint().apply {

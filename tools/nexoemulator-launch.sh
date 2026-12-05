@@ -65,12 +65,15 @@ adb shell input keyevent KEYCODE_HOME </dev/null
 cd "$NEXO/pc" || exit 1
 python3 -u -m nexoemulator.mapper_watch --serial "$SERIAL" </dev/null 9>&- &
 watch=$!
+# Barra lateral (como BlueStacks): visible con el emulador en ventana, oculta en pantalla completa.
+python3 -u -m nexoemulator.sidebar --serial "$SERIAL" </dev/null 9>&- &
+sidebar=$!
 
 # Cerrar la ventana = cerrar el emulador. Antes Android seguía por detrás y este lanzador se
 # quedaba esperando: al volver a abrir NexoEmulator no pasaba nada («ya se está abriendo»).
 cerrar() {
-    kill "$watch" 2>/dev/null
-    wait "$watch" 2>/dev/null
+    kill "$watch" "$sidebar" 2>/dev/null
+    wait "$watch" "$sidebar" 2>/dev/null
     waydroid session stop >/dev/null 2>&1
     kill "$ui" 2>/dev/null
 }
