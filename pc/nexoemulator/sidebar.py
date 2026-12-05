@@ -27,6 +27,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
 
+from nexoemulator.mapper_watch import single_instance  # noqa: E402
 from nexoemulator.sidebar_logic import action_command, emulator_window, screenshot_path, sidebar_target  # noqa: E402
 
 WIDTH = 58
@@ -201,6 +202,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Barra lateral de NexoEmulator.")
     parser.add_argument("--serial", default=os.environ.get("ANDROID_SERIAL", "192.168.240.112:5555"))
     args = parser.parse_args(argv)
+    lock = single_instance(Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "nexoemulator-sidebar.lock")
+    if lock is None:
+        print("Barra lateral: ya hay una abierta.", flush=True)
+        return 0  # dos barras reservarían el doble de espacio
     signal.signal(signal.SIGTERM, lambda *_: GLib.idle_add(Gtk.main_quit))
     signal.signal(signal.SIGINT, lambda *_: GLib.idle_add(Gtk.main_quit))
     sidebar = Sidebar(args.serial)
