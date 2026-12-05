@@ -32,6 +32,7 @@ import com.nexoemulator.launcher.ui.KeyGuardLayout
 import com.nexoemulator.launcher.ui.NexoTheme
 import com.nexoemulator.launcher.ui.SettingsScreen
 import com.nexoemulator.launcher.ui.ThemeChoice
+import com.nexoemulator.launcher.ui.ThemeWallpaper
 
 /** Pantalla de inicio (HOME) de Waydroid. */
 class HomeActivity : ComponentActivity() {
@@ -59,6 +60,7 @@ class HomeActivity : ComponentActivity() {
             val changeTheme = { choice: ThemeChoice ->
                 theme = choice
                 prefs.edit().putString(KEY_THEME, choice.key).apply()
+                syncWallpaper(choice)
             }
             NexoTheme(theme) {
                 if (showSettings) {
@@ -93,6 +95,16 @@ class HomeActivity : ComponentActivity() {
         } })
         setContentView(root)
         root.requestFocus()
+        syncWallpaper(ThemeChoice.fromKey(prefs.getString(KEY_THEME, null)))
+    }
+
+    /** Fondo de pantalla de Android con el tema (solo si cambió). */
+    private fun syncWallpaper(theme: ThemeChoice) {
+        if (!ThemeWallpaper.needsUpdate(prefs.getString(KEY_WALLPAPER, null), theme)) return
+        thread(name = "nexo-wallpaper") {
+            runCatching { ThemeWallpaper.apply(applicationContext, theme) }
+                .onSuccess { prefs.edit().putString(KEY_WALLPAPER, theme.key).apply() }
+        }
     }
 
     /** Al volver al inicio con la tecla Inicio, se cierra Ajustes. */
@@ -148,5 +160,6 @@ class HomeActivity : ComponentActivity() {
 
     companion object {
         private const val KEY_THEME = "theme"
+        private const val KEY_WALLPAPER = "wallpaper_theme"
     }
 }

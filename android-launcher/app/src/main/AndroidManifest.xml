@@ -11,6 +11,8 @@
 
     <!-- «Instalar APK»: Android pide permiso al usuario la primera vez. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Fondo de pantalla con los colores del tema (se ve al arrancar Android). -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
     <application
         android:icon="@mipmap/ic_launcher"
