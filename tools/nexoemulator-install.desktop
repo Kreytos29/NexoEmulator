@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Instalar en NexoEmulator
+Comment=Instala apps y juegos de Android (.apk, .xapk, .apks, .apkm) en NexoEmulator
+Exec=nexoemulator-install %F
+Icon=nexoemulator
+Terminal=false
+Categories=Game;Emulator;
+MimeType=application/vnd.android.package-archive;application/x-xapk;application/x-apks;application/x-apkm;

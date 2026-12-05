@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Paquetes de apps de Android de varias partes (APKPure / APKMirror) para NexoEmulator. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-xapk">
+    <sub-class-of type="application/zip"/>
+    <comment>Paquete XAPK de Android</comment>
+    <glob pattern="*.xapk"/>
+  </mime-type>
+  <mime-type type="application/x-apks">
+    <sub-class-of type="application/zip"/>
+    <comment>Paquete APKS de Android</comment>
+    <glob pattern="*.apks"/>
+  </mime-type>
+  <mime-type type="application/x-apkm">
+    <sub-class-of type="application/zip"/>
+    <comment>Paquete APKM de Android</comment>
+    <glob pattern="*.apkm"/>
+  </mime-type>
+</mime-info>
