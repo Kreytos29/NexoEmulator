@@ -76,6 +76,10 @@ cerrar() {
     wait "$watch" "$sidebar" 2>/dev/null
     waydroid session stop >/dev/null 2>&1
     kill "$ui" 2>/dev/null
+    # La barra lateral pulsa F10/F7 con el teclado virtual de ydotool: si el emulador se cerró a
+    # mitad de una pulsación, Hyprland creía esa tecla apretada y Super sola (lanzador) dejaba de
+    # funcionar. Reiniciarlo suelta cualquier tecla que haya quedado pegada.
+    systemctl --user try-restart ydotool >/dev/null 2>&1
 }
 trap cerrar EXIT
 trap 'exit 0' INT TERM
