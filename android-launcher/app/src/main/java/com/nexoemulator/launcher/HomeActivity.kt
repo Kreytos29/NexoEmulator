@@ -6,7 +6,9 @@ import android.content.pm.LauncherApps
 import android.net.Uri
 import android.os.Bundle
 import android.os.Process
+import android.provider.OpenableColumns
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
@@ -20,6 +22,10 @@ import com.nexoemulator.launcher.apps.AppEntry
 import com.nexoemulator.launcher.apps.AppFilter
 import com.nexoemulator.launcher.apps.AppsViewModel
 import com.nexoemulator.launcher.apps.HomePrefsStore
+import com.nexoemulator.launcher.install.ApkInstaller
+import com.nexoemulator.launcher.install.InstallResult
+import com.nexoemulator.launcher.install.OpenApkContract
+import kotlin.concurrent.thread
 import com.nexoemulator.launcher.ui.AppIcons
 import com.nexoemulator.launcher.ui.HomeScreen
 import com.nexoemulator.launcher.ui.KeyGuardLayout
@@ -33,6 +39,7 @@ class HomeActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("nexo", MODE_PRIVATE) }
     private val homePrefs by lazy { HomePrefsStore(this) }
     private var showSettings by mutableStateOf(false)
+    private val pickApk = registerForActivityResult(OpenApkContract()) { uri -> uri?.let(::installApk) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +86,7 @@ class HomeActivity : ComponentActivity() {
                         onOpenSettings = { showSettings = true },
                         theme = theme,
                         onThemeChange = changeTheme,
+                        onInstallApk = ::chooseApk,
                     )
                 }
             }
@@ -92,6 +100,39 @@ class HomeActivity : ComponentActivity() {
         super.onNewIntent(intent)
         showSettings = false
     }
+
+    /** «Instalar APK»: el explorador de Android, empezando en las Descargas del PC. */
+    private fun chooseApk() {
+        if (!packageManager.canRequestPackageInstalls()) {
+            // Android pide permitir instalar apps desde NexoEmulator (una sola vez).
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            Toast.makeText(this, "Activa «Permitir de esta fuente», vuelve y toca Instalar APK otra vez.", Toast.LENGTH_LONG).show()
+            return
+        }
+        pickApk.launch(arrayOf("*/*"))
+    }
+
+    private fun installApk(uri: Uri) {
+        val name = displayName(uri) ?: uri.lastPathSegment ?: "app"
+        Toast.makeText(this, "Instalando $name…", Toast.LENGTH_SHORT).show()
+        thread(name = "nexo-install") {
+            val result = ApkInstaller(applicationContext).installBlocking(name) {
+                contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException(name)
+            }
+            runOnUiThread {
+                val text = when (result) {
+                    is InstallResult.Success -> "Instalado ✓ $name"
+                    is InstallResult.Failure -> result.message
+                }
+                Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun displayName(uri: Uri): String? =
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
 
     private fun launch(app: AppEntry) {
         val launcherApps = getSystemService(LauncherApps::class.java)

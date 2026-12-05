@@ -31,6 +31,11 @@ done
 adb shell wm fixed-to-user-rotation enabled </dev/null
 adb shell wm user-rotation lock 0 </dev/null
 adb shell wm set-ignore-orientation-request false </dev/null
+# Que Android no apague la pantalla ni Waydroid congele el contenedor por inactividad
+# (se congelaba en pleno juego: «Error de conexión» y la ventana desaparecía).
+waydroid prop set persist.waydroid.suspend false >/dev/null 2>&1
+adb shell settings put system screen_off_timeout 2147483647 </dev/null
+adb shell svc power stayon true </dev/null
 
 for _ in $(seq 1 30); do
     addr=$(hyprctl clients -j 2>/dev/null | python3 -I -c 'import json,sys

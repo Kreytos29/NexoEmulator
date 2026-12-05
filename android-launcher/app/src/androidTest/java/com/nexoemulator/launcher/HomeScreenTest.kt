@@ -42,6 +42,10 @@ class HomeScreenTest {
         rule.waitUntilDoesNotExist(hasText(dummyLabel), 5_000)
     }
 
+    @Test fun homeHasAnInstallApkButton() {
+        rule.waitUntilAtLeastOneExists(hasText("Instalar APK"), 5_000)
+    }
+
     @Test fun hidingAnAppInSettingsRemovesItFromHome() {
         shell("pm uninstall $dummyPackage")
         installDummy()

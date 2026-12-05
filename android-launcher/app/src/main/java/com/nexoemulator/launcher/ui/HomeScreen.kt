@@ -49,6 +49,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     theme: ThemeChoice,
     onThemeChange: (ThemeChoice) -> Unit,
+    onInstallApk: () -> Unit = {},
 ) {
     val palette = LocalPalette.current
     val columns = GridLayout.columnsFor(LocalConfiguration.current.screenWidthDp)
@@ -59,7 +60,7 @@ fun HomeScreen(
             Brush.verticalGradient(listOf(palette.background.toColor(), palette.backgroundEnd.toColor())),
         ),
     ) {
-        TopBar(onOpenSettings, theme, onThemeChange)
+        TopBar(onOpenSettings, theme, onThemeChange, onInstallApk)
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -93,7 +94,12 @@ private fun LazyGridScope.section(title: String) {
 }
 
 @Composable
-private fun TopBar(onOpenSettings: () -> Unit, theme: ThemeChoice, onThemeChange: (ThemeChoice) -> Unit) {
+private fun TopBar(
+    onOpenSettings: () -> Unit,
+    theme: ThemeChoice,
+    onThemeChange: (ThemeChoice) -> Unit,
+    onInstallApk: () -> Unit,
+) {
     val palette = LocalPalette.current
     var themeMenu by remember { mutableStateOf(false) }
     val time by produceState(initialValue = now()) {
@@ -111,6 +117,7 @@ private fun TopBar(onOpenSettings: () -> Unit, theme: ThemeChoice, onThemeChange
         Spacer(Modifier.weight(1f))
         Text(time, color = palette.text.toColor(), fontSize = 18.sp)
         Spacer(Modifier.width(12.dp))
+        TextButton(onClick = onInstallApk) { Text("Instalar APK", color = palette.accent.toColor()) }
         Box {
             TextButton(onClick = { themeMenu = true }) { Text("Tema", color = palette.accent.toColor()) }
             DropdownMenu(expanded = themeMenu, onDismissRequest = { themeMenu = false }) {

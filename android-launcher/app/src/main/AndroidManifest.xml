@@ -9,6 +9,9 @@
         </intent>
     </queries>
 
+    <!-- «Instalar APK»: Android pide permiso al usuario la primera vez. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
