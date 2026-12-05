@@ -23,11 +23,18 @@ sleep 1
 waydroid show-full-ui 9>&- &
 ui=$!
 
+booted=0
 for _ in $(seq 1 90); do
     adb connect "$SERIAL" >/dev/null 2>&1
-    [ "$(adb shell getprop sys.boot_completed </dev/null 2>/dev/null | tr -d '\r')" = 1 ] && break
+    if [ "$(adb shell getprop sys.boot_completed </dev/null 2>/dev/null | tr -d '\r')" = 1 ]; then booted=1; break; fi
     sleep 2
 done
+if [ "$booted" != 1 ]; then
+    notify-send "NexoEmulator" "Android no arrancó. Si desactivaste Waydroid, actívalo con: sudo systemctl enable --now waydroid-container" 2>/dev/null
+    waydroid session stop >/dev/null 2>&1
+    kill "$ui" 2>/dev/null
+    exit 1
+fi
 adb shell wm fixed-to-user-rotation enabled </dev/null
 adb shell wm user-rotation lock 0 </dev/null
 adb shell wm set-ignore-orientation-request false </dev/null
@@ -37,10 +44,14 @@ waydroid prop set persist.waydroid.suspend false >/dev/null 2>&1
 adb shell settings put system screen_off_timeout 2147483647 </dev/null
 adb shell svc power stayon true </dev/null
 
-for _ in $(seq 1 30); do
-    addr=$(hyprctl clients -j 2>/dev/null | python3 -I -c 'import json,sys
+waydroid_window() {   # dirección de la ventana de Waydroid en Hyprland (vacío si no hay)
+    hyprctl clients -j 2>/dev/null | python3 -I -c 'import json,sys
 for c in json.load(sys.stdin):
-    if "waydroid" in (c["class"] + " " + c["initialClass"]).lower(): print(c["address"]); break')
+    if "waydroid" in (c["class"] + " " + c["initialClass"]).lower(): print(c["address"]); break'
+}
+
+for _ in $(seq 1 30); do
+    addr=$(waydroid_window)
     if [ -n "$addr" ]; then
         hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
         hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "fullscreen" })' >/dev/null
@@ -54,6 +65,23 @@ adb shell input keyevent KEYCODE_HOME </dev/null
 cd "$NEXO/pc" || exit 1
 python3 -u -m nexoemulator.mapper_watch --serial "$SERIAL" </dev/null 9>&- &
 watch=$!
-wait "$ui"
-kill "$watch" 2>/dev/null
-wait "$watch" 2>/dev/null
+
+# Cerrar la ventana = cerrar el emulador. Antes Android seguía por detrás y este lanzador se
+# quedaba esperando: al volver a abrir NexoEmulator no pasaba nada («ya se está abriendo»).
+cerrar() {
+    kill "$watch" 2>/dev/null
+    wait "$watch" 2>/dev/null
+    waydroid session stop >/dev/null 2>&1
+    kill "$ui" 2>/dev/null
+}
+trap cerrar EXIT
+trap 'exit 0' INT TERM
+missing=0
+while kill -0 "$ui" 2>/dev/null; do
+    if [ -n "$(waydroid_window)" ]; then missing=0; else missing=$((missing + 1)); fi
+    if [ "$missing" -ge 3 ]; then
+        echo "Ventana de Waydroid cerrada: se cierra NexoEmulator."
+        break
+    fi
+    sleep 1
+done
