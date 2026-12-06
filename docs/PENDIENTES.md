@@ -40,6 +40,7 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - [ ] Fusionar las ramas `fase1b-instalar-apk` y `barra-lateral` en `main` (tras revisión de código)
 - [ ] NexoHub: los cambios del mapeador siguen sin commit (como todo NexoHub)
 - [ ] Hoja de ruta original: fase 2 (diagnóstico), 3 (botón Jugar), 4 (asistente de instalación), 5 (biblioteca), 7 (paquete AUR)
+- [ ] El asistente de instalación debe aplicar solo: matriz VINTF (aviso «problema interno»), huellas completas, animación de arranque, reglas de Hyprland (opaca, modo juego) — que ningún usuario vea avisos raros (Andrew, 2026-12-05)
 
 ## ✅ Hecho
 - ~~Waydroid instalado (Android 13 con Google Play) y traducción ARM~~
@@ -63,3 +64,4 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - ~~Ventana integrada definitiva: lanzador nuevo, barra acoplada que se oculta en pantalla completa, mapeador dentro~~
 - ~~El escritorio se bloqueaba mientras se jugaba (Andrew, 2026-12-05): el emulador enciende el inhibidor de Caelestia mientras está abierto~~
 - ~~Aviso si el servicio de Waydroid está apagado; sin el aviso rojo de start-hyprland en la ventana~~
+- ~~La ventana del emulador se transparentaba en modo ventana (opacidad 0.95 de Caelestia): forzada a 1.0~~
