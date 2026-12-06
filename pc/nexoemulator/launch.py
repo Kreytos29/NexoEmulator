@@ -51,6 +51,43 @@ def adb(*args: str, timeout: float = 10) -> str:
         return ""
 
 
+class IdleInhibit:
+    """Que el escritorio no se bloquee mientras se juega: el mapeador se queda con el teclado y el
+    ratón, así que Hyprland/Caelestia no ven actividad y creían que el PC estaba sin usar.
+    Usa el inhibidor de Caelestia (el de la taza de café) y lo deja como estaba al salir."""
+
+    def __init__(self, run=None):
+        self.run = run or self._caelestia
+        self.enabled_by_us = False
+
+    @staticmethod
+    def _caelestia(*args: str) -> str:
+        try:
+            return subprocess.run(["qs", "-c", "caelestia", "ipc", "call", *args], capture_output=True,
+                                  text=True, timeout=5).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+
+    def start(self) -> None:
+        if self.run("idleInhibitor", "isEnabled") != "true":
+            self.run("idleInhibitor", "enable")
+            self.enabled_by_us = True
+
+    def stop(self) -> None:
+        if self.enabled_by_us:
+            self.run("idleInhibitor", "disable")
+            self.enabled_by_us = False
+
+
+def container_ready() -> bool:
+    """El servicio de Waydroid tiene que estar activo (o poder arrancar) para abrir Android."""
+    state = subprocess.run(["systemctl", "is-active", "waydroid-container"], capture_output=True, text=True).stdout
+    if state.strip() == "active":
+        return True
+    enabled = subprocess.run(["systemctl", "is-enabled", "waydroid-container"], capture_output=True, text=True).stdout
+    return enabled.strip() == "enabled"
+
+
 def wait_for_android() -> bool:
     deadline = time.monotonic() + BOOT_TIMEOUT
     while time.monotonic() < deadline:
@@ -88,6 +125,10 @@ def main() -> int:
     log_dir = RUNTIME / "nexoemulator"
     log_dir.mkdir(parents=True, exist_ok=True)
 
+    if not container_ready():
+        notify("El servicio de Waydroid está apagado. Actívalo una vez con: "
+               "sudo systemctl enable --now waydroid-container")
+        return 1
     # Waydroid es uno solo: empezar limpio.
     subprocess.run(["pkill", "-x", "cage_xtmapper"], capture_output=True)
     subprocess.run(["waydroid", "session", "stop"], capture_output=True)
@@ -96,6 +137,7 @@ def main() -> int:
     nested = NestedHyprland(int(monitor.get("width", 1920)), int(monitor.get("height", 1080)),
                             float(monitor.get("refreshRate", 60)))
     helpers: list[subprocess.Popen] = []
+    idle = IdleInhibit()
 
     def cleanup(*_args) -> None:
         log("Cerrando NexoEmulator…")
@@ -104,6 +146,7 @@ def main() -> int:
                 process.terminate()
         subprocess.run(["waydroid", "session", "stop"], capture_output=True)
         nested.stop()
+        idle.stop()
         # La barra pulsa F10/F7 con ydotool: si quedó una tecla pegada, Super dejaba de funcionar.
         subprocess.run(["systemctl", "--user", "try-restart", "ydotool"], capture_output=True)
         sys.exit(0)
@@ -115,6 +158,7 @@ def main() -> int:
         notify("No se pudo abrir la ventana del emulador (Hyprland anidado).")
         return 1
     log(f"Hyprland anidado: {nested.signature}")
+    idle.start()
     host_sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
     nested.exec("waydroid show-full-ui")
     nested.exec(f"bash -c 'cd {PC_DIR} && NEXO_HOST_HYPRLAND={host_sig} NEXO_OUTER_PID={nested.process.pid} "

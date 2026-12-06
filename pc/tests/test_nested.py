@@ -26,3 +26,7 @@ def test_new_signature_is_the_hyprland_that_just_started():
     before = {"aaa_1", "bbb_2"}
     assert new_signature(before, {"aaa_1", "bbb_2", "ccc_3"}) == "ccc_3"
     assert new_signature(before, before) is None
+
+
+def test_no_start_hyprland_warning_inside_the_emulator_window():
+    assert "disable_watchdog_warning = true" in nested_config(1920, 1080, 200.0, "sweet-cursors", 24)
