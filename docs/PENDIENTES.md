@@ -59,3 +59,6 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - ~~Animación de arranque propia (generada; falta instalarla, arriba)~~
 - ~~Barra lateral estilo BlueStacks (versión ventana flotante) y emulador opaco en ventana~~
 - ~~Prueba de ventana integrada: Sway (60 Hz, descartado) → Hyprland anidado (200 Hz, funciona)~~
+- ~~Ventana integrada definitiva: lanzador nuevo, barra acoplada que se oculta en pantalla completa, mapeador dentro~~
+- ~~El escritorio se bloqueaba mientras se jugaba (Andrew, 2026-12-05): el emulador enciende el inhibidor de Caelestia mientras está abierto~~
+- ~~Aviso si el servicio de Waydroid está apagado; sin el aviso rojo de start-hyprland en la ventana~~
