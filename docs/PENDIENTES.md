@@ -1,7 +1,7 @@
 # NexoEmulator — Lista de pendientes
 
 Lo tachado ya está hecho. Las ideas nuevas de Andrew se anotan aquí apenas las dice (con fecha).
-Última actualización: 2026-12-05 (noche).
+Última actualización: 2026-12-05 (cierre del día).
 
 ## 🔥 Ahora (lo siguiente)
 
@@ -29,11 +29,11 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 
 ## 📋 Te toca a ti (necesitan contraseña)
 - [x] ~~Quitar el aviso «problema interno con el dispositivo»~~ — Andrew ya corrió arreglar-huella.sh; la causa real es la comprobación VINTF de Android (HALs de Waydroid): el lanzador ahora cierra el aviso solo al arrancar (falta verlo en vivo)
-- [ ] Animación de arranque: `bash ~/Documentos/NexoEmulator/tools/install-bootanimation.sh`
+- [x] ~~Animación de arranque instalada~~
 - [ ] Compartir Descargas con Android (botón «Instalar APK»): `bash ~/Documentos/NexoEmulator/tools/share-downloads.sh`
 - [x] ~~Quitar DE RAÍZ el aviso «problema interno»~~ (2026-12-05: matrices VINTF corregidas — DRM opcional, SELinux 0, cualquier kernel 5.0-9.99. Confirmado por Andrew)
 - [ ] Reactivar el servicio: `sudo systemctl enable --now waydroid-container`
-- [ ] Confirmar que DBL va bien con libhoudini
+- [x] ~~DBL va bien con libhoudini~~
 
 ## 🧩 Más adelante
 - [ ] Botones de la barra: Andrew decide qué quitar o añadir
@@ -41,7 +41,7 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - [ ] Launcher — detalles pendientes de la revisión: lista desordenada un instante en ráfagas de instalación; íconos que no se refrescan al actualizar una app; cuadrícula apretada en ventanas muy estrechas; dos «Ajustes» con Android en español; la fila salta al marcar «Juego»; contraste del color de acento como texto
 - [ ] Prueba inestable `HomeScreenTest.showsInstalledSettingsApp` (depende del orden)
 - [ ] Servicio de Discord con ruta fija; buscar Discord de Flatpak/Snap
-- [ ] Fusionar las ramas `fase1b-instalar-apk` y `barra-lateral` en `main` (tras revisión de código)
+- [ ] Revisión de código y fusionar la rama `ventana-integrada` (incluye `fase1b-instalar-apk` y `barra-lateral`) en `main`
 - [ ] NexoHub: los cambios del mapeador siguen sin commit (como todo NexoHub)
 - [ ] Hoja de ruta original: fase 2 (diagnóstico), 3 (botón Jugar), 4 (asistente de instalación), 5 (biblioteca), 7 (paquete AUR)
 - [ ] El asistente de instalación debe aplicar solo: matriz VINTF (aviso «problema interno»), huellas completas, animación de arranque, reglas de Hyprland (opaca, modo juego) — que ningún usuario vea avisos raros (Andrew, 2026-12-05)
