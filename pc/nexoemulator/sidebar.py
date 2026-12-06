@@ -73,13 +73,18 @@ window.nexo-sidebar { background: linear-gradient(180deg, #0A0A0B, #1C0B0D); }
 
 
 # --------------------------------------------------------------- Hyprland
+# Incrustada en la ventana del emulador, la barra corre dentro del Hyprland anidado, pero sus
+# botones (pantalla completa, cerrar, captura) actúan sobre esa ventana en el escritorio de fuera.
+HOST_SIGNATURE = os.environ.get("NEXO_HOST_HYPRLAND") or os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+OUTER_PID = int(os.environ.get("NEXO_OUTER_PID", "0") or 0)
+
+
 def _socket_path() -> str:
-    return os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), "hypr",
-                        os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""), ".socket.sock")
+    return os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), "hypr", HOST_SIGNATURE, ".socket.sock")
 
 
 def _ipc(command: str) -> bytes | None:
-    """Una orden por el socket de Hyprland (sin lanzar procesos: se llama seguido)."""
+    """Una orden por el socket del Hyprland del escritorio (sin lanzar procesos: se llama seguido)."""
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
             sock.settimeout(1)
@@ -103,6 +108,13 @@ def hypr(*args: str):
 
 def dispatch(lua: str) -> None:
     _ipc("dispatch " + lua)
+
+
+def outer_window(clients: list[dict]) -> dict | None:
+    """La ventana de NexoEmulator en el escritorio: la integrada (por pid) o la de Waydroid."""
+    if OUTER_PID:
+        return next((c for c in clients if c.get("pid") == OUTER_PID), None)
+    return emulator_window(clients)
 
 
 def own_window(clients: list[dict]) -> dict | None:
@@ -159,13 +171,12 @@ class Sidebar:
         if command:
             subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return
-        window = emulator_window(hypr("clients") or [])
+        window = outer_window(hypr("clients") or [])
         if window is None:
             return
         address = window["address"]
         if action == "fullscreen":
-            dispatch(f'hl.dsp.focus({{ window = "address:{address}" }})')
-            dispatch('hl.dsp.window.fullscreen({ mode = "fullscreen" })')
+            dispatch(f'hl.dsp.window.fullscreen({{ mode = "fullscreen", window = "address:{address}" }})')
         elif action == "close":
             dispatch(f'hl.dsp.focus({{ window = "address:{address}" }})')
             dispatch("hl.dsp.window.close()")
@@ -268,6 +279,18 @@ def main(argv: list[str] | None = None) -> int:
         GtkLayerShell.set_exclusive_zone(sidebar.window, WIDTH)
         GtkLayerShell.set_keyboard_mode(sidebar.window, GtkLayerShell.KeyboardMode.NONE)
         sidebar.window.show_all()
+
+        def follow_fullscreen() -> bool:
+            # Como BlueStacks: en pantalla completa la barra se esconde (y Android usa todo el ancho).
+            outer = outer_window(hypr("clients") or [])
+            fullscreen = bool(outer and outer.get("fullscreen"))
+            if fullscreen and sidebar.window.get_visible():
+                sidebar.window.hide()
+            elif not fullscreen and not sidebar.window.get_visible():
+                sidebar.window.show_all()
+            return True
+
+        GLib.timeout_add(400, follow_fullscreen)
         Gtk.main()
         return 0
     threading.Thread(target=sidebar.watch_hyprland, daemon=True).start()
