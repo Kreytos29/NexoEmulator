@@ -63,11 +63,11 @@ BUTTONS = [
 CSS = b"""
 window.nexo-sidebar { background: linear-gradient(180deg, #0A0A0B, #1C0B0D); }
 .nexo-sidebar button { background: transparent; border: none; box-shadow: none; border-radius: 12px;
-                       color: #F6EDEE; padding: 8px; margin: 2px 6px; min-width: 0; min-height: 0; }
+                       color: #F6EDEE; padding: 7px; margin: 2px 5px; min-width: 0; min-height: 0; }
 .nexo-sidebar button:hover { background: rgba(229,57,53,0.22); }
 .nexo-sidebar button:active { background: rgba(229,57,53,0.45); }
 .nexo-sidebar button.close:hover { background: #E53935; }
-.nexo-sidebar separator { background: rgba(246,237,238,0.12); margin: 6px 12px; min-height: 1px; }
+.nexo-sidebar separator { background: rgba(246,237,238,0.12); margin: 6px 10px; min-height: 1px; }
 .nexo-sidebar .logo { color: #E53935; font-weight: 800; font-size: 20px; margin: 10px 0 6px 0; }
 """
 
@@ -243,6 +243,8 @@ class Sidebar:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Barra lateral de NexoEmulator.")
     parser.add_argument("--serial", default=os.environ.get("ANDROID_SERIAL", "192.168.240.112:5555"))
+    parser.add_argument("--embedded", action="store_true",
+                        help="dentro de la ventana del emulador (compositor anidado): solo mostrarse")
     args = parser.parse_args(argv)
     lock = single_instance(Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "nexoemulator-sidebar.lock")
     if lock is None:
@@ -252,6 +254,22 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, lambda *_: GLib.idle_add(Gtk.main_quit))
     signal.signal(signal.SIGINT, lambda *_: GLib.idle_add(Gtk.main_quit))
     sidebar = Sidebar(args.serial)
+    if args.embedded:
+        # Dentro de la ventana del emulador (Hyprland anidado): acoplada a la derecha y reservando
+        # su ancho (layer-shell con zona exclusiva), así Android ocupa el resto de la ventana.
+        gi.require_version("GtkLayerShell", "0.1")
+        from gi.repository import GtkLayerShell  # noqa: PLC0415
+        GtkLayerShell.init_for_window(sidebar.window)
+        GtkLayerShell.set_namespace(sidebar.window, APP_ID)
+        GtkLayerShell.set_layer(sidebar.window, GtkLayerShell.Layer.TOP)
+        for edge in (GtkLayerShell.Edge.RIGHT, GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM):
+            GtkLayerShell.set_anchor(sidebar.window, edge, True)
+        sidebar.window.get_child().set_size_request(WIDTH, -1)  # ancho exacto: sin hueco con Android
+        GtkLayerShell.set_exclusive_zone(sidebar.window, WIDTH)
+        GtkLayerShell.set_keyboard_mode(sidebar.window, GtkLayerShell.KeyboardMode.NONE)
+        sidebar.window.show_all()
+        Gtk.main()
+        return 0
     threading.Thread(target=sidebar.watch_hyprland, daemon=True).start()
     GLib.timeout_add_seconds(2, lambda: (sidebar.refresh(), True)[1])  # por si se pierde un evento
     GLib.timeout_add(FOLLOW_MS, sidebar.follow)

@@ -1,0 +1,13 @@
+# PRUEBA (spike): Waydroid + barra de NexoEmulator dentro de UNA ventana (Sway anidado en Hyprland).
+# Sin barra de Sway, sin bordes ni huecos; Android a la izquierda y la barra (58 px) a la derecha.
+default_border none
+default_floating_border none
+gaps inner 0
+gaps outer 0
+focus_follows_mouse no
+output * bg #0A0A0B solid_color
+workspace_layout default
+default_orientation horizontal
+for_window [app_id="nexoemulator-sidebar"] resize set width 58 px
+no_focus [app_id="nexoemulator-sidebar"]
+exec ~/Documentos/NexoEmulator/spike/sway/inside.sh
