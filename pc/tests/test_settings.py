@@ -36,3 +36,29 @@ def test_arm_translation_name():
     assert arm_translation_name("libhoudini.so") == "libhoudini (Intel)"
     assert arm_translation_name("libndk_translation.so") == "libndk (Google)"
     assert arm_translation_name("0") == "ninguna"
+
+
+from nexoemulator.settings import FPS_POSITIONS, fps_anchors
+
+
+def test_fps_position_is_remembered_and_validated(tmp_path):
+    path = tmp_path / "settings.json"
+    s = Settings.load(path)
+    assert s.fps_position == "top-left"
+    s.fps_position = "bottom-right"
+    s.save()
+    assert Settings.load(path).fps_position == "bottom-right"
+    path.write_text('{"fps_position": "en-la-luna"}')
+    assert Settings.load(path).fps_position == "top-left"
+
+
+def test_six_positions_like_msi_afterburner():
+    assert [key for key, _label in FPS_POSITIONS] == [
+        "top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"]
+
+
+def test_anchors_for_each_position():
+    assert fps_anchors("top-left") == {"top", "left"}
+    assert fps_anchors("bottom-right") == {"bottom", "right"}
+    assert fps_anchors("top-center") == {"top"}  # sin izquierda ni derecha = centrado
+    assert fps_anchors("bottom-center") == {"bottom"}

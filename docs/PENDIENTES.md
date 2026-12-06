@@ -21,9 +21,9 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - [x] ~~**Contador de FPS** del juego, opcional en pantalla~~ (2026-12-05: esquina superior izquierda, mide los FPS reales de la capa del juego)
 - [x] ~~Panel ⚙ en la barra: densidad (DPI), volumen, frecuencia, info del sistema~~ (2026-12-05, primera versión)
 - [ ] Más ajustes: resolución/tamaño de ventana, limitar FPS
-- [ ] Contador de FPS en la posición que elija el usuario: esquinas superiores/inferiores y centro arriba/abajo (Andrew, 2026-12-05)
-- [ ] Sensibilidad del mapeador en el panel: velocidad del cursor y cámara del juego abierto (Andrew, 2026-12-05)
-- [ ] Mejorar la interfaz del panel: secciones con navegación lateral estilo BlueStacks (Andrew, 2026-12-05)
+- [x] ~~Contador de FPS en la posición que elija el usuario: esquinas superiores/inferiores y centro arriba/abajo (Andrew, 2026-12-05)~~ (hecho, falta que Andrew lo pruebe)
+- [x] ~~Sensibilidad del mapeador en el panel: velocidad del cursor y cámara del juego abierto (Andrew, 2026-12-05)~~ (hecho, falta que Andrew lo pruebe)
+- [x] ~~Mejorar la interfaz del panel: secciones con navegación lateral estilo BlueStacks (Andrew, 2026-12-05)~~ (hecho, falta que Andrew lo pruebe)
 - [ ] Rendimiento: modo juego, limitar FPS, etc. (por definir con Andrew)
 - [ ] Accesos: mapeador, tema del launcher, apps visibles, volumen, ARM (libndk/libhoudini)
 

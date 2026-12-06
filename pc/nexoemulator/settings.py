@@ -12,10 +12,23 @@ from pathlib import Path
 
 DEFAULT_PATH = Path.home() / ".config" / "nexoemulator" / "settings.json"
 
+# Dónde va el contador de FPS (como MSI Afterburner).
+FPS_POSITIONS = [
+    ("top-left", "Arriba a la izquierda"), ("top-center", "Arriba al centro"), ("top-right", "Arriba a la derecha"),
+    ("bottom-left", "Abajo a la izquierda"), ("bottom-center", "Abajo al centro"), ("bottom-right", "Abajo a la derecha"),
+]
+
+
+def fps_anchors(position: str) -> set[str]:
+    """Bordes a los que se ancla el contador (sin izquierda ni derecha queda centrado)."""
+    vertical, horizontal = position.split("-")
+    return {vertical} | ({horizontal} if horizontal in ("left", "right") else set())
+
 
 @dataclass
 class Settings:
     show_fps: bool = False  # contador de FPS sobre el juego (estilo MSI Afterburner)
+    fps_position: str = "top-left"
     path: Path = field(default=DEFAULT_PATH, repr=False, compare=False)
 
     @classmethod
@@ -24,7 +37,10 @@ class Settings:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             data = {}
-        return cls(show_fps=bool(data.get("show_fps", False)), path=path)
+        position = data.get("fps_position")
+        valid = {key for key, _label in FPS_POSITIONS}
+        return cls(show_fps=bool(data.get("show_fps", False)),
+                   fps_position=position if position in valid else "top-left", path=path)
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

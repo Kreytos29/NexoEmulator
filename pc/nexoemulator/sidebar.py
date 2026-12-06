@@ -295,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css,
                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         settings = Settings.load()
-        fps = FpsOverlay(args.serial)
+        fps = FpsOverlay(args.serial, settings.fps_position)
         sidebar.settings_panel = SettingsPanel(args.serial, settings, fps)
         if settings.show_fps:
             fps.show()
