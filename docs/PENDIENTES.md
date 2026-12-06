@@ -18,8 +18,9 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - [ ] Decidir: ¿se mantiene la barra flotante actual como alternativa? (si no, retirarla)
 
 ### Panel de configuración en la barra (Andrew, 2026-12-05) — estilo BlueStacks / MSI Afterburner
-- [ ] **Contador de FPS** del juego (cuántos FPS va de verdad), opcional en pantalla
-- [ ] Ajustes del emulador: resolución/tamaño de ventana, frecuencia (Hz), densidad (DPI)
+- [x] ~~**Contador de FPS** del juego, opcional en pantalla~~ (2026-12-05: esquina superior izquierda, mide los FPS reales de la capa del juego)
+- [x] ~~Panel ⚙ en la barra: densidad (DPI), volumen, frecuencia, info del sistema~~ (2026-12-05, primera versión)
+- [ ] Más ajustes: resolución/tamaño de ventana, limitar FPS
 - [ ] Rendimiento: modo juego, limitar FPS, etc. (por definir con Andrew)
 - [ ] Accesos: mapeador, tema del launcher, apps visibles, volumen, ARM (libndk/libhoudini)
 

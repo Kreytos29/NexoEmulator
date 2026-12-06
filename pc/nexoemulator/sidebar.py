@@ -43,6 +43,8 @@ REFRESH_EVENTS = (b"workspace", b"focusedmon", b"fullscreen", b"openwindow", b"c
 
 # (acción, ícono, texto de respaldo, ayuda)
 BUTTONS = [
+    ("settings", "emblem-system-symbolic", "⚙", "Configuración: FPS, pantalla, sonido, sistema"),
+    (None, None, None, None),
     ("editor", "input-keyboard-symbolic", "⌨", "Controles del juego (editor del mapeador, F10)"),
     ("keys", "view-reveal-symbolic", "👁", "Mostrar u ocultar las teclas sobre el juego (F7)"),
     ("fullscreen", "view-fullscreen-symbolic", "⛶", "Pantalla completa"),
@@ -126,6 +128,7 @@ class Sidebar:
     def __init__(self, serial: str):
         self.serial = serial
         self.placed: tuple | None = None  # (x, y, alto) aplicado
+        self.settings_panel = None  # panel de configuración (solo dentro de la ventana integrada)
         self.window = Gtk.Window(title="NexoEmulator — barra")
         self.window.get_style_context().add_class("nexo-sidebar")
         self.window.set_decorated(False)
@@ -167,6 +170,10 @@ class Sidebar:
 
     # ------------------------------------------------------------ acciones
     def run(self, action: str) -> None:
+        if action == "settings":
+            if self.settings_panel is not None:
+                self.settings_panel.toggle()
+            return
         command = action_command(action, self.serial)
         if command:
             subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -279,6 +286,19 @@ def main(argv: list[str] | None = None) -> int:
         GtkLayerShell.set_exclusive_zone(sidebar.window, WIDTH)
         GtkLayerShell.set_keyboard_mode(sidebar.window, GtkLayerShell.KeyboardMode.NONE)
         sidebar.window.show_all()
+
+        # Contador de FPS y panel de configuración, sobre Android dentro de la misma ventana.
+        from nexoemulator.panel import PANEL_CSS, FpsOverlay, SettingsPanel  # noqa: PLC0415
+        from nexoemulator.settings import Settings  # noqa: PLC0415
+        css = Gtk.CssProvider()
+        css.load_from_data(PANEL_CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        settings = Settings.load()
+        fps = FpsOverlay(args.serial)
+        sidebar.settings_panel = SettingsPanel(args.serial, settings, fps)
+        if settings.show_fps:
+            fps.show()
 
         def follow_fullscreen() -> bool:
             # Como BlueStacks: en pantalla completa la barra se esconde (y Android usa todo el ancho).
