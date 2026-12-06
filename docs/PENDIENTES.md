@@ -27,7 +27,7 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - [x] ~~Quitar el aviso «problema interno con el dispositivo»~~ — Andrew ya corrió arreglar-huella.sh; la causa real es la comprobación VINTF de Android (HALs de Waydroid): el lanzador ahora cierra el aviso solo al arrancar (falta verlo en vivo)
 - [ ] Animación de arranque: `bash ~/Documentos/NexoEmulator/tools/install-bootanimation.sh`
 - [ ] Compartir Descargas con Android (botón «Instalar APK»): `bash ~/Documentos/NexoEmulator/tools/share-downloads.sh`
-- [ ] Quitar DE RAÍZ el aviso «problema interno» (VINTF: DRM 1.1): `bash ~/Documentos/NexoEmulator/tools/fix-internal-problem.sh` (con el emulador cerrado)
+- [x] ~~Quitar DE RAÍZ el aviso «problema interno»~~ (2026-12-05: matrices VINTF corregidas — DRM opcional, SELinux 0, cualquier kernel 5.0-9.99. Confirmado por Andrew)
 - [ ] Reactivar el servicio: `sudo systemctl enable --now waydroid-container`
 - [ ] Confirmar que DBL va bien con libhoudini
 
