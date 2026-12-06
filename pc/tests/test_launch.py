@@ -28,3 +28,26 @@ def test_leaves_it_on_if_the_user_already_had_it_on():
     inhibit.start()
     inhibit.stop()
     assert run.enabled
+
+
+from nexoemulator.launch import internal_problem_button
+
+DIALOG = """<hierarchy><node text="" bounds="[0,0][1920,1080]">
+<node text="Sistema Android" bounds="[572,470][800,500]"/>
+<node text="Existe un problema interno con el dispositivo. Comunícate con el fabricante para obtener más información." bounds="[572,510][1340,560]"/>
+<node text="Aceptar" resource-id="android:id/button1" bounds="[1270,575][1360,620]"/>
+</node></hierarchy>"""
+
+
+def test_finds_the_accept_button_of_the_internal_problem_dialog():
+    assert internal_problem_button(DIALOG) == (1315, 597)
+
+
+def test_english_android_too():
+    english = DIALOG.replace("Existe un problema interno con el dispositivo", "There's an internal problem with your device").replace("Aceptar", "OK")
+    assert internal_problem_button(english) == (1315, 597)
+
+
+def test_does_nothing_on_other_screens():
+    assert internal_problem_button('<hierarchy><node text="Aceptar" bounds="[0,0][10,10]"/></hierarchy>') is None
+    assert internal_problem_button("") is None

@@ -7,6 +7,7 @@ Uso:  python3 -m nexoemulator.launch   (lo llama ~/.local/bin/nexoemulator)
 from __future__ import annotations
 
 import json
+import re
 import os
 import signal
 import subprocess
@@ -109,6 +110,39 @@ def prepare_android() -> None:
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
 
 
+_INTERNAL_PROBLEM = ("problema interno", "internal problem")
+_BOUNDS = re.compile(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+
+
+def internal_problem_button(ui_xml: str) -> tuple[int, int] | None:
+    """Centro del botón «Aceptar» del aviso «Existe un problema interno con el dispositivo».
+
+    Android lo muestra al arrancar porque los HAL de Waydroid no coinciden con su matriz de
+    compatibilidad (VINTF): es inofensivo y no se puede evitar sin marcar Android como «eng»."""
+    if not any(text in ui_xml for text in _INTERNAL_PROBLEM):
+        return None
+    for node in re.findall(r"<node [^>]*>", ui_xml):
+        if 'resource-id="android:id/button1"' in node:
+            match = _BOUNDS.search(node)
+            if match:
+                x1, y1, x2, y2 = map(int, match.groups())
+                return ((x1 + x2) // 2, (y1 + y2) // 2)
+    return None
+
+
+def dismiss_internal_problem(seconds: float = 12) -> None:
+    """Cierra solo ese aviso si aparece en los primeros segundos tras arrancar."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        adb("shell", "uiautomator", "dump", "/sdcard/nexo-ui.xml")
+        button = internal_problem_button(adb("shell", "cat", "/sdcard/nexo-ui.xml"))
+        if button:
+            adb("shell", "input", "tap", str(button[0]), str(button[1]))
+            log("Aviso de «problema interno» cerrado.")
+            return
+        time.sleep(1)
+
+
 def outer_window(pid: int) -> dict | None:
     """La ventana del Hyprland anidado en el escritorio (por el pid del proceso)."""
     for client in host("clients") or []:
@@ -177,6 +211,7 @@ def main() -> int:
         notify("Android no arrancó. Si desactivaste Waydroid: sudo systemctl enable --now waydroid-container")
         cleanup()
     prepare_android()
+    dismiss_internal_problem()
     helpers.append(subprocess.Popen([sys.executable, "-u", "-m", "nexoemulator.mapper_watch", "--serial", SERIAL],
                                     cwd=PC_DIR, stdin=subprocess.DEVNULL))
     log("Listo.")

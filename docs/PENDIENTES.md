@@ -24,7 +24,7 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - [ ] Accesos: mapeador, tema del launcher, apps visibles, volumen, ARM (libndk/libhoudini)
 
 ## 📋 Te toca a ti (necesitan contraseña)
-- [ ] Quitar el aviso «problema interno con el dispositivo»: `bash ~/waydroid-setup/arreglar-huella.sh` (con el emulador cerrado)
+- [x] ~~Quitar el aviso «problema interno con el dispositivo»~~ — Andrew ya corrió arreglar-huella.sh; la causa real es la comprobación VINTF de Android (HALs de Waydroid): el lanzador ahora cierra el aviso solo al arrancar (falta verlo en vivo)
 - [ ] Animación de arranque: `bash ~/Documentos/NexoEmulator/tools/install-bootanimation.sh`
 - [ ] Compartir Descargas con Android (botón «Instalar APK»): `bash ~/Documentos/NexoEmulator/tools/share-downloads.sh`
 - [ ] Reactivar el servicio: `sudo systemctl enable --now waydroid-container`
