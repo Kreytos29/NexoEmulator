@@ -143,6 +143,26 @@ def dismiss_internal_problem(seconds: float = 12) -> None:
         time.sleep(1)
 
 
+class WindowWatch:
+    """Cerrar la ventana = cerrar el emulador. El Hyprland de dentro NO termina al cerrarse su
+    ventana (sigue funcionando sin ella), así que se vigila la ventana: si ya apareció y falta
+    ``missing_needed`` veces seguidas, se da por cerrada."""
+
+    def __init__(self, missing_needed: int = 3):
+        self.missing_needed = missing_needed
+        self.seen = False
+        self.missing = 0
+
+    def closed(self, present: bool) -> bool:
+        if present:
+            self.seen, self.missing = True, 0
+            return False
+        if not self.seen:
+            return False
+        self.missing += 1
+        return self.missing >= self.missing_needed
+
+
 def outer_window(pid: int) -> dict | None:
     """La ventana del Hyprland anidado en el escritorio (por el pid del proceso)."""
     for client in host("clients") or []:
@@ -216,8 +236,12 @@ def main() -> int:
                                     cwd=PC_DIR, stdin=subprocess.DEVNULL))
     log("Listo.")
 
-    # Cerrar la ventana termina el Hyprland anidado: entonces se cierra todo.
+    # Cerrar la ventana cierra todo (el Hyprland de dentro seguiría vivo sin ella).
+    watch = WindowWatch()
     while nested.alive():
+        if watch.closed(present=outer_window(nested.process.pid) is not None):
+            log("Ventana cerrada.")
+            break
         time.sleep(1)
     cleanup()
     return 0

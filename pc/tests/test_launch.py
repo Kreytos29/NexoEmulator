@@ -51,3 +51,27 @@ def test_english_android_too():
 def test_does_nothing_on_other_screens():
     assert internal_problem_button('<hierarchy><node text="Aceptar" bounds="[0,0][10,10]"/></hierarchy>') is None
     assert internal_problem_button("") is None
+
+
+from nexoemulator.launch import WindowWatch
+
+
+def test_closing_the_window_closes_the_emulator():
+    watch = WindowWatch(missing_needed=3)
+    assert not watch.closed(present=True)
+    assert not watch.closed(present=False)
+    assert not watch.closed(present=False)
+    assert watch.closed(present=False)
+
+
+def test_not_closed_before_the_window_ever_appeared():
+    watch = WindowWatch(missing_needed=3)
+    assert not any(watch.closed(present=False) for _ in range(10))
+
+
+def test_a_brief_flicker_does_not_close_it():
+    watch = WindowWatch(missing_needed=3)
+    watch.closed(present=True)
+    watch.closed(present=False)
+    assert not watch.closed(present=True)
+    assert not watch.closed(present=False)
