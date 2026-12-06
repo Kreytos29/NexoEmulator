@@ -29,6 +29,7 @@ def fps_anchors(position: str) -> set[str]:
 class Settings:
     show_fps: bool = False  # contador de FPS sobre el juego (estilo MSI Afterburner)
     fps_position: str = "top-left"
+    start_fullscreen: bool = True  # abrir el emulador en pantalla completa (si no, en ventana)
     path: Path = field(default=DEFAULT_PATH, repr=False, compare=False)
 
     @classmethod
@@ -40,7 +41,8 @@ class Settings:
         position = data.get("fps_position")
         valid = {key for key, _label in FPS_POSITIONS}
         return cls(show_fps=bool(data.get("show_fps", False)),
-                   fps_position=position if position in valid else "top-left", path=path)
+                   fps_position=position if position in valid else "top-left",
+                   start_fullscreen=bool(data.get("start_fullscreen", True)), path=path)
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

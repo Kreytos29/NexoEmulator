@@ -17,6 +17,7 @@ from pathlib import Path
 
 from nexoemulator.mapper_watch import single_instance
 from nexoemulator.nested import RUNTIME, NestedHyprland
+from nexoemulator.settings import Settings
 
 SERIAL = os.environ.get("ANDROID_SERIAL", "192.168.240.112:5555")
 PC_DIR = Path(__file__).resolve().parent.parent
@@ -218,12 +219,15 @@ def main() -> int:
     nested.exec(f"bash -c 'cd {PC_DIR} && NEXO_HOST_HYPRLAND={host_sig} NEXO_OUTER_PID={nested.process.pid} "
                 f"exec python3 -u -m nexoemulator.sidebar --embedded >>{log_dir}/sidebar.log 2>&1'")
 
-    # La ventana a pantalla completa en cuanto aparezca.
+    # En cuanto aparezca la ventana: al frente y, si así lo eligió el usuario (⚙ → Pantalla),
+    # a pantalla completa.
+    start_fullscreen = Settings.load().start_fullscreen
     for _ in range(50):
         window = outer_window(nested.process.pid)
         if window:
             host_dispatch(f'hl.dsp.focus({{ window = "address:{window["address"]}" }})')
-            host_dispatch(f'hl.dsp.window.fullscreen({{ mode = "fullscreen", window = "address:{window["address"]}" }})')
+            if start_fullscreen:
+                host_dispatch(f'hl.dsp.window.fullscreen({{ mode = "fullscreen", window = "address:{window["address"]}" }})')
             break
         time.sleep(0.2)
 

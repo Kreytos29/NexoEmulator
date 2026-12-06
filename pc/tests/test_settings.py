@@ -62,3 +62,12 @@ def test_anchors_for_each_position():
     assert fps_anchors("bottom-right") == {"bottom", "right"}
     assert fps_anchors("top-center") == {"top"}  # sin izquierda ni derecha = centrado
     assert fps_anchors("bottom-center") == {"bottom"}
+
+
+def test_start_mode_is_remembered(tmp_path):
+    path = tmp_path / "settings.json"
+    s = Settings.load(path)
+    assert s.start_fullscreen is True  # por defecto, como hasta ahora
+    s.start_fullscreen = False
+    s.save()
+    assert Settings.load(path).start_fullscreen is False

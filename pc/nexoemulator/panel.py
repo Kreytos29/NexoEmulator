@@ -284,7 +284,11 @@ class SettingsPanel:
         return page
 
     def _page_display(self, title: str) -> Gtk.Box:
-        page = self._page(title, "Tamaño de la interfaz de Android.")
+        page = self._page(title, "Cómo se abre el emulador y tamaño de la interfaz de Android.")
+        start = Gtk.Switch(active=self.settings.start_fullscreen, valign=Gtk.Align.CENTER)
+        start.connect("notify::active", self._toggle_start_fullscreen)
+        self._card(page, "Abrir en pantalla completa", start,
+                   "Apagado: el emulador se abre en modo ventana (con la barra a la derecha).")
         self.dpi = self._scale(120, 400, 10, 0)
         self.dpi.connect("button-release-event", lambda *_: self._apply_dpi())
         self._card(page, "Densidad (DPI)", self.dpi, "Más = todo se ve más grande; menos = cabe más en pantalla.")
@@ -316,6 +320,10 @@ class SettingsPanel:
         self.settings.show_fps = switch.get_active()
         self.settings.save()
         self.fps.show() if self.settings.show_fps else self.fps.hide()
+
+    def _toggle_start_fullscreen(self, switch, _param) -> None:
+        self.settings.start_fullscreen = switch.get_active()
+        self.settings.save()
 
     def _set_position(self, key: str) -> None:
         self.settings.fps_position = key

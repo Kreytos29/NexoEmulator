@@ -69,3 +69,4 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - ~~El escritorio se bloqueaba mientras se jugaba (Andrew, 2026-12-05): el emulador enciende el inhibidor de Caelestia mientras está abierto~~
 - ~~Aviso si el servicio de Waydroid está apagado; sin el aviso rojo de start-hyprland en la ventana~~
 - ~~La ventana del emulador se transparentaba en modo ventana (opacidad 0.95 de Caelestia): forzada a 1.0~~
+- ~~Elegir si el emulador abre en pantalla completa o en ventana (⚙ → Pantalla) (Andrew, 2026-12-05)~~
