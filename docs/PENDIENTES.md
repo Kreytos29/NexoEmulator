@@ -49,6 +49,9 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - [ ] Hoja de ruta original: fase 2 (diagnóstico), 3 (botón Jugar), 4 (asistente de instalación), 5 (biblioteca), 7 (paquete AUR)
 - [ ] El asistente de instalación debe aplicar solo: matriz VINTF (aviso «problema interno»), huellas completas, animación de arranque, reglas de Hyprland (opaca, modo juego) — que ningún usuario vea avisos raros (Andrew, 2026-12-05)
 
+## 🚫 No se puede
+- COD Mobile (Andrew, 2026-12-07): abre y se cierra solo. Su protección (Tencent) detecta el emulador (`GetEmulatorQualityLevel` → `exit Game Call`, sin error). No se intenta esconderlo: es saltarse el antitrampas y arriesga baneo. Opciones: móvil o GameLoop (Windows).
+
 ## ✅ Hecho
 - ~~Waydroid instalado (Android 13 con Google Play) y traducción ARM~~
 - ~~Identidad de Pixel 7~~ (falta el paso de las huellas, arriba)
