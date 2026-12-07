@@ -1,0 +1,9 @@
+[Desktop Entry]
+# La ventana de NexoEmulator es un Hyprland anidado (clase «aquamarine», fija en la librería):
+# esta entrada solo sirve para que las barras le pongan nombre e ícono de NexoEmulator.
+Type=Application
+Name=NexoEmulator
+Icon=nexoemulator
+Exec=nexoemulator
+StartupWMClass=aquamarine
+NoDisplay=true

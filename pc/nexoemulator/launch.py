@@ -15,6 +15,7 @@ import sys
 import time
 from pathlib import Path
 
+from nexoemulator.clipboard import ClipboardBridge, wayland_socket
 from nexoemulator.mapper_watch import single_instance
 from nexoemulator.nested import RUNTIME, NestedHyprland
 from nexoemulator.settings import Settings
@@ -193,6 +194,7 @@ def main() -> int:
                             float(monitor.get("refreshRate", 60)))
     helpers: list[subprocess.Popen] = []
     idle = IdleInhibit()
+    clipboard: ClipboardBridge | None = None
 
     def cleanup(*_args) -> None:
         log("Cerrando NexoEmulator…")
@@ -202,6 +204,8 @@ def main() -> int:
         subprocess.run(["waydroid", "session", "stop"], capture_output=True)
         nested.stop()
         idle.stop()
+        if clipboard:
+            clipboard.stop()
         # La barra pulsa F10/F7 con ydotool: si quedó una tecla pegada, Super dejaba de funcionar.
         subprocess.run(["systemctl", "--user", "try-restart", "ydotool"], capture_output=True)
         sys.exit(0)
@@ -214,6 +218,11 @@ def main() -> int:
         return 1
     log(f"Hyprland anidado: {nested.signature}")
     idle.start()
+    # Copiar y pegar entre el escritorio y el emulador (cada Hyprland tiene su portapapeles).
+    nested_display = wayland_socket(host("instances") or [], nested.signature)
+    if nested_display and os.environ.get("WAYLAND_DISPLAY"):
+        clipboard = ClipboardBridge(os.environ["WAYLAND_DISPLAY"], nested_display, str(PC_DIR))
+        clipboard.start()
     host_sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
     nested.exec("waydroid show-full-ui")
     nested.exec(f"bash -c 'cd {PC_DIR} && NEXO_HOST_HYPRLAND={host_sig} NEXO_OUTER_PID={nested.process.pid} "
