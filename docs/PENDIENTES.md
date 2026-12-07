@@ -1,7 +1,7 @@
 # NexoEmulator — Lista de pendientes
 
 Lo tachado ya está hecho. Las ideas nuevas de Andrew se anotan aquí apenas las dice (con fecha).
-Última actualización: 2026-12-05 (cierre del día).
+Última actualización: 2026-12-07.
 
 ## 🔥 Ahora (lo siguiente)
 
@@ -37,6 +37,7 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - [x] ~~Quitar DE RAÍZ el aviso «problema interno»~~ (2026-12-05: matrices VINTF corregidas — DRM opcional, SELinux 0, cualquier kernel 5.0-9.99. Confirmado por Andrew)
 - [ ] Reactivar el servicio: `sudo systemctl enable --now waydroid-container`
 - [ ] Instalar `python-pyclip` (copiar/pegar hasta Android): `sudo pacman -S python-pyclip`
+- [ ] Recuperar la carpeta Descargas (la estropeó share-downloads.sh al correrlo dos veces; ya arreglado): `sudo chown andrew:andrew ~/Descargas`
 - [x] ~~DBL va bien con libhoudini~~
 
 ## 🧩 Más adelante
