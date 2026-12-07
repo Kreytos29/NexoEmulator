@@ -18,7 +18,11 @@ if [ "${1:-}" = "--revert" ]; then
 fi
 
 sudo mkdir -p "$DEST"
-sudo chown 1023:1023 "$DEST"   # media_rw, como las demás carpetas del almacenamiento de Android
+# OJO: si ya está compartida, $DEST ES ~/Descargas: cambiarle el dueño le quitaba la carpeta al
+# usuario (pasó el 2026-12-07). Solo se toca el punto de montaje vacío, antes de montar.
+if ! mountpoint -q "$DEST"; then
+    sudo chown 1023:1023 "$DEST"   # media_rw, como las demás carpetas del almacenamiento de Android
+fi
 sudo tee "/etc/systemd/system/$UNIT" >/dev/null <<UNITEOF
 [Unit]
 Description=NexoEmulator: ${SRC} visible en Android como «Descargas del PC»
