@@ -39,3 +39,13 @@ def test_game_without_camera_has_no_camera_sensitivity(tmp_path):
 
 def test_no_map_for_the_app_in_front(tmp_path):
     assert GameControls.load("com.otra", [tmp_path / "presets"], tmp_path / "user") is None
+
+
+def test_free_mouse_is_saved(tmp_path):
+    write_map(tmp_path / "user", "dbl", "com.dbl", [])
+    controls = GameControls.load("com.dbl", [tmp_path / "user"], user_dir=tmp_path / "user")
+    assert controls.free_mouse is False
+    controls.free_mouse = True
+    controls.save()
+    again = GameControls.load("com.dbl", [tmp_path / "user"], user_dir=tmp_path / "user")
+    assert again.free_mouse is True

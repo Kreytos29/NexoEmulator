@@ -273,6 +273,10 @@ class SettingsPanel:
         self.cursor_speed = self._scale(0.2, 3.0, 0.05, 2)
         self.cursor_card = self._card(page, "Velocidad del cursor", self.cursor_speed,
                                       "La flecha que dibuja el mapeador en el juego (1 = como tu ratón).")
+        self.free_mouse = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.free_mouse_card = self._card(page, "Ratón libre", self.free_mouse,
+                                          "Con el mapeador encendido usas tu ratón normal (sale de la ventana, "
+                                          "llega a la barra) sin pulsar F1. Los clics sobre el juego son toques.")
         self.aim_x = self._scale(0.05, 2.0, 0.01, 2)
         self.aim_y = self._scale(0.05, 2.0, 0.01, 2)
         self.aim_card = self._card(page, "Sensibilidad de la cámara", None,
@@ -406,10 +410,11 @@ class SettingsPanel:
             self.controls = controls
             has = controls is not None
             self.controls_game.set_text(controls.title if has else "Abre un juego para ajustar sus controles")
-            for widget in (self.cursor_card, self.save_controls):
+            for widget in (self.cursor_card, self.free_mouse_card, self.save_controls):
                 widget.set_sensitive(has)
             if has:
                 self.cursor_speed.set_value(controls.cursor_speed)
+                self.free_mouse.set_active(controls.free_mouse)
             aim = controls.aim_sensitivity if has else None
             self.aim_card.set_visible(aim is not None)
             if aim:
@@ -422,6 +427,7 @@ class SettingsPanel:
         if controls is None:
             return
         controls.cursor_speed = self.cursor_speed.get_value()
+        controls.free_mouse = self.free_mouse.get_active()
         if controls.aim_sensitivity is not None:
             controls.aim_sensitivity = (self.aim_x.get_value(), self.aim_y.get_value())
         _in_background(lambda: (controls.save(), reload_mapper()))

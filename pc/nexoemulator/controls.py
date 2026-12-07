@@ -66,6 +66,15 @@ class GameControls:
         self.keymap.cursor_speed = min(max(float(value), low), high)
 
     @property
+    def free_mouse(self) -> bool:
+        """Ratón libre con el mapeador encendido (sin F1): el ratón real, Android tapado."""
+        return self.keymap.free_mouse
+
+    @free_mouse.setter
+    def free_mouse(self, value: bool) -> None:
+        self.keymap.free_mouse = bool(value)
+
+    @property
     def aim_sensitivity(self) -> tuple[float, float] | None:
         aim = self.keymap.aim()
         return (aim.sensitivity, aim.sensitivity_y) if aim else None

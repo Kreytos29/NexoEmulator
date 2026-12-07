@@ -25,6 +25,7 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - [x] ~~Sensibilidad del mapeador en el panel: velocidad del cursor y cámara del juego abierto (Andrew, 2026-12-05)~~ (hecho, falta que Andrew lo pruebe)
 - [x] ~~Mejorar la interfaz del panel: secciones con navegación lateral estilo BlueStacks (Andrew, 2026-12-05)~~ (hecho, falta que Andrew lo pruebe)
 - [ ] Rendimiento: más opciones por definir con Andrew
+- [x] ~~Ratón libre con el mapeador encendido, sin F1 (⚙ → Controles o F10 → Ajustes) (Andrew, 2026-12-07)~~ (falta que Andrew lo pruebe)
 - [x] ~~Editor del mapeador (F10) acoplado: ya no tapa el juego (captura achicada + panel al lado) (Andrew, 2026-12-07)~~ (falta que Andrew lo pruebe)
 - [ ] Editor del mapeador: más opciones como BlueStacks (Andrew, 2026-12-07 — «eso luego»)
 - [x] ~~Accesos rápidos en ⚙ → Sistema: ajustes de Android, capturas, instalar APK~~ (2026-12-07)
