@@ -19,6 +19,26 @@ FPS_POSITIONS = [
 ]
 
 
+# Límite de FPS: el Hyprland de dentro va a esta frecuencia y Android no dibuja más rápido.
+FPS_LIMITS = [(0, "Máximo (el del monitor)"), (144, "144"), (120, "120"), (90, "90"), (60, "60"), (30, "30")]
+
+# Tamaños de la ventana (modo ventana), en 16:9.
+WINDOW_SIZES = [("720p", (1280, 720)), ("900p", (1600, 900)), ("1080p", (1920, 1080))]
+
+
+def effective_refresh(monitor_hz: float, limit: int) -> float:
+    """Frecuencia del Hyprland de dentro: la del monitor o el límite elegido (nunca por encima)."""
+    return min(monitor_hz, limit) if limit else monitor_hz
+
+
+def window_size(preset: str, monitor_w: int, monitor_h: int) -> tuple[int, int]:
+    """Tamaño del preset, reducido (en 16:9) si no cabe en el 95 % del monitor."""
+    width, height = dict(WINDOW_SIZES)[preset]
+    max_w, max_h = int(monitor_w * 0.95), round(monitor_h * 0.95)
+    scale = min(1.0, max_w / width, max_h / height)
+    return int(width * scale), round(height * scale)
+
+
 def fps_anchors(position: str) -> set[str]:
     """Bordes a los que se ancla el contador (sin izquierda ni derecha queda centrado)."""
     vertical, horizontal = position.split("-")
@@ -30,6 +50,7 @@ class Settings:
     show_fps: bool = False  # contador de FPS sobre el juego (estilo MSI Afterburner)
     fps_position: str = "top-left"
     start_fullscreen: bool = True  # abrir el emulador en pantalla completa (si no, en ventana)
+    fps_limit: int = 0  # 0 = sin límite
     path: Path = field(default=DEFAULT_PATH, repr=False, compare=False)
 
     @classmethod
@@ -42,7 +63,9 @@ class Settings:
         valid = {key for key, _label in FPS_POSITIONS}
         return cls(show_fps=bool(data.get("show_fps", False)),
                    fps_position=position if position in valid else "top-left",
-                   start_fullscreen=bool(data.get("start_fullscreen", True)), path=path)
+                   start_fullscreen=bool(data.get("start_fullscreen", True)),
+                   fps_limit=data.get("fps_limit") if data.get("fps_limit") in dict(FPS_LIMITS) else 0,
+                   path=path)
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

@@ -71,3 +71,33 @@ def test_start_mode_is_remembered(tmp_path):
     s.start_fullscreen = False
     s.save()
     assert Settings.load(path).start_fullscreen is False
+
+
+from nexoemulator.settings import FPS_LIMITS, effective_refresh, window_size
+
+
+def test_fps_limit_is_remembered_and_validated(tmp_path):
+    path = tmp_path / "settings.json"
+    s = Settings.load(path)
+    assert s.fps_limit == 0  # 0 = sin límite (lo que dé el monitor)
+    s.fps_limit = 60
+    s.save()
+    assert Settings.load(path).fps_limit == 60
+    path.write_text('{"fps_limit": 77}')
+    assert Settings.load(path).fps_limit == 0
+
+
+def test_fps_limits_offered():
+    assert [value for value, _label in FPS_LIMITS] == [0, 144, 120, 90, 60, 30]
+
+
+def test_effective_refresh_never_above_the_monitor():
+    assert effective_refresh(200.0, 0) == 200.0
+    assert effective_refresh(200.0, 60) == 60
+    assert effective_refresh(144.0, 200) == 144.0
+
+
+def test_window_size_presets_fit_the_monitor():
+    assert window_size("720p", 1920, 1080) == (1280, 720)
+    assert window_size("1080p", 1920, 1080) == (1824, 1026)  # 95 %: con marco y barra, no se sale
+    assert window_size("900p", 1366, 768) == (1297, 730)  # más grande que la pantalla: se ajusta

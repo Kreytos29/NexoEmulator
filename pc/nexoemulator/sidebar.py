@@ -112,6 +112,11 @@ def dispatch(lua: str) -> None:
     _ipc("dispatch " + lua)
 
 
+def run_on_desktop(command: str) -> None:
+    """Lanza ``command`` en el escritorio de fuera (no dentro de la ventana del emulador)."""
+    dispatch('hl.dsp.exec_cmd("' + command.replace("\\", "\\\\").replace('"', '\\"') + '")')
+
+
 def outer_window(clients: list[dict]) -> dict | None:
     """La ventana de NexoEmulator en el escritorio: la integrada (por pid) o la de Waydroid."""
     if OUTER_PID:
@@ -175,6 +180,10 @@ class Sidebar:
                 self.settings_panel.toggle()
             return
         command = action_command(action, self.serial)
+        if command and action == "install" and OUTER_PID:
+            # El selector de archivos va en el escritorio, no dentro de la ventana del emulador.
+            run_on_desktop(" ".join(command))
+            return
         if command:
             subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return

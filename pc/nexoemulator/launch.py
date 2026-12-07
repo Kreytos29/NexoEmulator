@@ -18,7 +18,7 @@ from pathlib import Path
 from nexoemulator.clipboard import ClipboardBridge, wayland_socket
 from nexoemulator.mapper_watch import single_instance
 from nexoemulator.nested import RUNTIME, NestedHyprland
-from nexoemulator.settings import Settings
+from nexoemulator.settings import Settings, effective_refresh
 
 SERIAL = os.environ.get("ANDROID_SERIAL", "192.168.240.112:5555")
 PC_DIR = Path(__file__).resolve().parent.parent
@@ -190,8 +190,8 @@ def main() -> int:
     subprocess.run(["waydroid", "session", "stop"], capture_output=True)
 
     monitor = next((m for m in host("monitors") or [] if m.get("focused")), None) or {}
-    nested = NestedHyprland(int(monitor.get("width", 1920)), int(monitor.get("height", 1080)),
-                            float(monitor.get("refreshRate", 60)))
+    refresh = effective_refresh(float(monitor.get("refreshRate", 60)), Settings.load().fps_limit)
+    nested = NestedHyprland(int(monitor.get("width", 1920)), int(monitor.get("height", 1080)), refresh)
     helpers: list[subprocess.Popen] = []
     idle = IdleInhibit()
     clipboard: ClipboardBridge | None = None

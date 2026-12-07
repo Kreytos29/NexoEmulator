@@ -22,7 +22,9 @@ from gi.repository import GLib, Gtk, GtkLayerShell  # noqa: E402
 from nexoemulator.controls import GameControls, reload_mapper  # noqa: E402
 from nexoemulator.discord_presence import foreground_package, make_adb  # noqa: E402
 from nexoemulator.fps import FpsMeter, read_layer_times  # noqa: E402
-from nexoemulator.settings import FPS_POSITIONS, Android, Settings, fps_anchors  # noqa: E402
+from nexoemulator.settings import (  # noqa: E402
+    FPS_LIMITS, FPS_POSITIONS, WINDOW_SIZES, Android, Settings, fps_anchors, window_size,
+)
 
 ACCENT = "#E53935"
 PANEL_CSS = b"""
@@ -246,6 +248,13 @@ class SettingsPanel:
             grid.attach(button, index % 3, index // 3, 1, 1)
         self._card(page, "Posición del contador", grid, "Esquinas o centro, arriba o abajo.")
         self._mark_position()
+        limit = Gtk.ComboBoxText(valign=Gtk.Align.CENTER)
+        for value, label in FPS_LIMITS:
+            limit.append(str(value), label)
+        limit.set_active_id(str(self.settings.fps_limit))
+        limit.connect("changed", self._set_fps_limit)
+        self._card(page, "Límite de FPS", limit,
+                   "Android no dibuja más rápido que esto. Se aplica al volver a abrir el emulador.")
         live = Gtk.Box(spacing=24)
         self.fps_value = _css(Gtk.Label(label="—"), "big")
         self.hz_value = _css(Gtk.Label(label="—"), "value")
@@ -289,6 +298,12 @@ class SettingsPanel:
         start.connect("notify::active", self._toggle_start_fullscreen)
         self._card(page, "Abrir en pantalla completa", start,
                    "Apagado: el emulador se abre en modo ventana (con la barra a la derecha).")
+        sizes = Gtk.Box(spacing=6)
+        for key, _size in WINDOW_SIZES:
+            button = Gtk.Button(label=key)
+            button.connect("clicked", lambda _b, k=key: self._resize_window(k))
+            sizes.pack_start(button, False, False, 0)
+        self._card(page, "Tamaño de la ventana", sizes, "Pasa a modo ventana con ese tamaño, centrada.")
         self.dpi = self._scale(120, 400, 10, 0)
         self.dpi.connect("button-release-event", lambda *_: self._apply_dpi())
         self._card(page, "Densidad (DPI)", self.dpi, "Más = todo se ve más grande; menos = cabe más en pantalla.")
@@ -313,6 +328,14 @@ class SettingsPanel:
             label = _css(Gtk.Label(label="…"), "value")
             self.info_values[name] = label
             self._card(page, name, label, sub)
+        shortcuts = Gtk.Box(spacing=6)
+        for label, action in (("Ajustes de Android", self._android_settings),
+                              ("Carpeta de capturas", lambda: self._desktop("xdg-open ~/Imágenes/NexoEmulator")),
+                              ("Instalar APK", lambda: self._desktop("nexoemulator-install"))):
+            button = Gtk.Button(label=label)
+            button.connect("clicked", lambda _b, a=action: a())
+            shortcuts.pack_start(button, False, False, 0)
+        self._card(page, "Accesos rápidos").pack_start(shortcuts, False, False, 0)
         return page
 
     # --------------------------------------------------------- acciones
@@ -324,6 +347,34 @@ class SettingsPanel:
     def _toggle_start_fullscreen(self, switch, _param) -> None:
         self.settings.start_fullscreen = switch.get_active()
         self.settings.save()
+
+    def _set_fps_limit(self, combo) -> None:
+        self.settings.fps_limit = int(combo.get_active_id() or 0)
+        self.settings.save()
+
+    def _resize_window(self, preset: str) -> None:
+        from nexoemulator import sidebar as host  # noqa: PLC0415 (Hyprland del escritorio)
+        window = host.outer_window(host.hypr("clients") or [])
+        monitor = next((m for m in host.hypr("monitors") or [] if m.get("id") == (window or {}).get("monitor")), None)
+        if window is None or monitor is None:
+            return
+        address = f'address:{window["address"]}'
+        if window.get("fullscreen"):
+            host.dispatch(f'hl.dsp.window.fullscreen({{ mode = "fullscreen", window = "{address}" }})')
+        width, height = window_size(preset, monitor["width"], monitor["height"])
+        x = monitor["x"] + (monitor["width"] - width) // 2
+        y = monitor["y"] + (monitor["height"] - height) // 2
+        host.dispatch(f'hl.dsp.window.float({{ action = "on", window = "{address}" }})')
+        host.dispatch(f'hl.dsp.window.resize({{ x = {width}, y = {height}, window = "{address}" }})')
+        host.dispatch(f'hl.dsp.window.move({{ x = {x}, y = {y}, relative = false, window = "{address}" }})')
+
+    def _android_settings(self) -> None:
+        self.hide()
+        _in_background(lambda: self.android.shell("am", "start", "-a", "android.settings.SETTINGS"))
+
+    def _desktop(self, command: str) -> None:
+        from nexoemulator import sidebar as host  # noqa: PLC0415
+        host.run_on_desktop(command)
 
     def _set_position(self, key: str) -> None:
         self.settings.fps_position = key

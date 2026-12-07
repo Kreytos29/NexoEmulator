@@ -9,23 +9,24 @@ Lo tachado ya está hecho. Las ideas nuevas de Andrew se anotan aquí apenas las
 La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con la barra acoplada.
 - [x] ~~Que el lanzador «NexoEmulator» abra la ventana integrada en vez del modo actual~~ (2026-12-05, falta que Andrew lo pruebe)
 - [x] ~~Adaptar el mapeador (hoy busca la ventana «Waydroid»; ahora es la ventana anidada y Android no ocupa todo el ancho: el cursor propio y los clics tienen que descontar la barra)~~ (2026-12-05, falta que Andrew lo pruebe)
-- [ ] Nombre e ícono propios para la ventana (hoy Hyprland la ve como «aquamarine»)
+- [x] ~~Nombre e ícono propios para la ventana~~ (2026-12-07: la barra de Caelestia muestra «NexoEmulator»; ícono por aquamarine.desktop. El título interno «aquamarine» está fijo en la librería)
 - [ ] **Cursor** (Andrew, 2026-12-05): sobre Android desaparece; sobre la barra aparece otro cursor distinto al de Caelestia → ya se le pasa el tema `sweet-cursors` al Hyprland de dentro; falta confirmar que se ve sobre Android
 - [x] ~~Pantalla completa de la ventana entera (la barra se oculta) y botón de la barra~~ (2026-12-05, falta que Andrew lo pruebe)
 - [x] ~~Cerrar la ventana = cerrar el emulador (como ahora)~~ (2026-12-05, falta que Andrew lo pruebe)
-- [ ] Revisar copiar/pegar entre Android y el PC
+- [x] ~~Copiar/pegar entre el escritorio y el emulador~~ (2026-12-07: puente de portapapeles) — falta que Andrew instale `python-pyclip` para que llegue hasta Android
 - [x] ~~Botones de la barra que hablan con Hyprland (pantalla completa, cerrar, captura) apuntando a la ventana nueva~~ (2026-12-05, falta que Andrew lo pruebe)
 - [ ] Decidir: ¿se mantiene la barra flotante actual como alternativa? (si no, retirarla)
 
 ### Panel de configuración en la barra (Andrew, 2026-12-05) — estilo BlueStacks / MSI Afterburner
 - [x] ~~**Contador de FPS** del juego, opcional en pantalla~~ (2026-12-05: esquina superior izquierda, mide los FPS reales de la capa del juego)
 - [x] ~~Panel ⚙ en la barra: densidad (DPI), volumen, frecuencia, info del sistema~~ (2026-12-05, primera versión)
-- [ ] Más ajustes: resolución/tamaño de ventana, limitar FPS
+- [x] ~~Tamaño de ventana (720p/900p/1080p) y límite de FPS~~ (2026-12-07)
 - [x] ~~Contador de FPS en la posición que elija el usuario: esquinas superiores/inferiores y centro arriba/abajo (Andrew, 2026-12-05)~~ (hecho, falta que Andrew lo pruebe)
 - [x] ~~Sensibilidad del mapeador en el panel: velocidad del cursor y cámara del juego abierto (Andrew, 2026-12-05)~~ (hecho, falta que Andrew lo pruebe)
 - [x] ~~Mejorar la interfaz del panel: secciones con navegación lateral estilo BlueStacks (Andrew, 2026-12-05)~~ (hecho, falta que Andrew lo pruebe)
-- [ ] Rendimiento: modo juego, limitar FPS, etc. (por definir con Andrew)
-- [ ] Accesos: mapeador, tema del launcher, apps visibles, volumen, ARM (libndk/libhoudini)
+- [ ] Rendimiento: más opciones por definir con Andrew
+- [ ] Editor del mapeador más parecido al de BlueStacks (Andrew, 2026-12-07)
+- [x] ~~Accesos rápidos en ⚙ → Sistema: ajustes de Android, capturas, instalar APK~~ (2026-12-07)
 
 ## 📋 Te toca a ti (necesitan contraseña)
 - [x] ~~Quitar el aviso «problema interno con el dispositivo»~~ — Andrew ya corrió arreglar-huella.sh; la causa real es la comprobación VINTF de Android (HALs de Waydroid): el lanzador ahora cierra el aviso solo al arrancar (falta verlo en vivo)
@@ -33,6 +34,7 @@ La prueba funcionó (2026-12-05): Android a **200 Hz** dentro de una ventana con
 - [ ] Compartir Descargas con Android (botón «Instalar APK»): `bash ~/Documentos/NexoEmulator/tools/share-downloads.sh`
 - [x] ~~Quitar DE RAÍZ el aviso «problema interno»~~ (2026-12-05: matrices VINTF corregidas — DRM opcional, SELinux 0, cualquier kernel 5.0-9.99. Confirmado por Andrew)
 - [ ] Reactivar el servicio: `sudo systemctl enable --now waydroid-container`
+- [ ] Instalar `python-pyclip` (copiar/pegar hasta Android): `sudo pacman -S python-pyclip`
 - [x] ~~DBL va bien con libhoudini~~
 
 ## 🧩 Más adelante
