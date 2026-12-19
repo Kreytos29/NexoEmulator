@@ -3,7 +3,7 @@
 Experiencia tipo BlueStacks para Linux sobre [Waydroid](https://waydro.id): asistente de
 instalación, biblioteca de juegos y mapeador de teclado/ratón nativo. Licencia GPL-3.
 
-Estado: en desarrollo (fase 1: launcher de Android). Ver `docs/superpowers/`.
+Estado: en desarrollo (fase 1: launcher de Android). Lo que falta está en `docs/PENDIENTES.md`.
 
 ## Launcher de Android (`android-launcher/`)
 
